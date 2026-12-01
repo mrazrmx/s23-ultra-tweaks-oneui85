@@ -16,4 +16,7 @@ static inline bool cnss_get_audio_shared_iommu_group_cap(struct device *dev) { r
 static inline bool cnss_audio_is_direct_link_supported(struct device *dev) { return false; }
 static inline int cnss_sysfs_get_pwr_mode_for_rftestmode(void) { return 0; }
 static inline int cnss_set_vendor_wonder_priv_data(const void *priv) { qca_s23_wonder_priv = priv; return 0; }
+#ifndef CNSS_SYS_REBOOT
+#define CNSS_SYS_REBOOT 7
+#endif
 #endif

@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 """Make device/files/SamsungCamera-24fps-<build>.patch for a firmware's SamsungCamera.apk (cam24fps).
-Finds Lte/f0;-><clinit>() in the APK's stored dex files and swaps two unused Fold/Flip-only slots in the
-te.f0.i standard-Video allowlist:
+Supports both One UI 9.0 (obfuscated Lte/f0; / Led/g;) and One UI 8.5 (unobfuscated CameraResolutionMap / ProVideoZoomController).
+Swaps two unused Fold/Flip-only slots in the standard-Video allowlist:
   - RESOLUTION_4000X1868 -> RESOLUTION_3840X2160_24FPS (4K 24 fps)
   - RESOLUTION_2224X1080 -> RESOLUTION_1920X1080_24FPS (1080p 24 fps)
-(8K 24 fps / RESOLUTION_7680X4320_24FPS is already in te.f0.i.)
-Also unhides the 10x super tele (BACK_SECOND_TELE) at 25/48/50 fps in Pro video: in Led/g;.i its
-Lcd/a;.h (isVideoResolutionSupported) check becomes the 3x's 8K-only Lte/c0;.S0 check.
-Leaves te.c0.c() stock so QHD stays excluded from non-Super-Steady Video, and fixes dex SHA-1, adler32 and zip CRCs.
+Also unhides the 10x super tele (BACK_SECOND_TELE) at 25/48/50 fps in Pro video by replacing
+isVideoResolutionSupported with the 3x's 8K-only check (isHighResolution).
 Usage: cam24patch.py SamsungCamera.apk <build> [out.patch]     (prints the stock and patched MD5)"""
 import hashlib, struct, sys, zlib
 
@@ -17,11 +15,7 @@ def uleb(d, p):
         b = d[p]; p += 1; r |= (b & 0x7f) << s; s += 7
         if b < 0x80: return r, p
 
-def find_profps_patches(d):
-    """Return [(byte_offset, old_bytes, new_bytes), ...] for the BACK_SECOND_TELE check in Led/g;.i.
-    The 10x branch calls Lcd/a;.h (isVideoResolutionSupported), which blocks 25/48/50 fps even on a HAL
-    that supports it; the 3x branch only checks that the resolution isn't 8K (Lte/c0;.S0). Use the same
-    check for the 10x, so it appears in every Pro video mode except 8K."""
+def dex_helpers(d):
     u32 = lambda o: struct.unpack_from('<I', d, o)[0]
     u16 = lambda o: struct.unpack_from('<H', d, o)[0]
     strs, typs, flds, mths, clss = u32(60), u32(68), u32(84), u32(92), u32(100)
@@ -30,7 +24,119 @@ def find_profps_patches(d):
         _, p = uleb(d, u32(strs + 4 * i)); return d[p:d.index(b'\0', p)].decode('utf-8', 'replace')
     def typ(i):
         return string(u32(typs + 4 * i))
+    return u32, u16, strs, typs, flds, mths, clss, nfld, nmth, ncls, string, typ
 
+def find_profps_patches_85(d):
+    """One UI 8.5: ProVideoZoomController.isSecondTeleLensSupported()"""
+    u32, u16, strs, typs, flds, mths, clss, nfld, nmth, ncls, string, typ = dex_helpers(d)
+    f_bst = m_vrs = m_ihr = None
+    for fi in range(nfld):
+        ci, _, ni = struct.unpack_from('<HHI', d, flds + 8 * fi)
+        if typ(ci) == 'Lcom/sec/android/app/camera/interfaces/CameraId;' and string(ni) == 'BACK_SECOND_TELE':
+            f_bst = fi
+    for mi in range(nmth):
+        ci, _, ni = struct.unpack_from('<HHI', d, mths + 8 * mi)
+        t, n = typ(ci), string(ni)
+        if t == 'Lcom/sec/android/app/camera/shootingmode/common/zoom/ShootingModeZoomController;' and n == 'isVideoResolutionSupported':
+            m_vrs = mi
+        elif t == 'Lcom/sec/android/app/camera/util/CameraResolution;' and n == 'isHighResolution':
+            proto_idx = u16(mths + 8 * mi + 2)
+            protos = u32(76)
+            shorty = string(u32(protos + 12 * proto_idx))
+            if shorty == 'ZI':
+                m_ihr = mi
+    if f_bst is None or m_vrs is None or m_ihr is None:
+        return None
+    for c in range(ncls):
+        o = clss + 32 * c
+        if typ(u32(o)) != 'Lcom/sec/android/app/camera/shootingmode/pro/ProVideoZoomController;':
+            continue
+        p = u32(o + 24); assert p, 'ProVideoZoomController has no class data'
+        ns, p = uleb(d, p); ni, p = uleb(d, p); nd, p = uleb(d, p); nv, p = uleb(d, p)
+        for _ in range(2 * (ns + ni)): _, p = uleb(d, p)
+        for count in (nd, nv):
+            m = 0
+            for _ in range(count):
+                diff, p = uleb(d, p); _, p = uleb(d, p); code, p = uleb(d, p); m += diff
+                if string(u32(mths + 8 * m + 4)) != 'isSecondTeleLensSupported' or not code:
+                    continue
+                units = u32(code + 12); base = code + 16
+                hits = []
+                for u in range(units - 8):
+                    if d[base + 2 * u] != 0x62 or u16(base + 2 * u + 2) != f_bst: continue
+                    if u16(base + 2 * (u + 2)) != 0x306e or u16(base + 2 * (u + 3)) != m_vrs: continue
+                    args_word = u16(base + 2 * (u + 4))
+                    res_reg = (args_word >> 4) & 0xf
+                    if d[base + 2 * (u + 5)] != 0x0a: continue
+                    mr_reg = d[base + 2 * (u + 5) + 1]
+                    if d[base + 2 * (u + 6)] != 0x39 or d[base + 2 * (u + 6) + 1] != mr_reg: continue
+                    hits.append((u, res_reg, mr_reg))
+                assert len(hits) == 1, 'expected 1 BACK_SECOND_TELE check in isSecondTeleLensSupported, found %d' % len(hits)
+                u, res_reg, mr_reg = hits[0]
+                old_sget = bytes(d[base + 2 * u : base + 2 * u + 4])
+                old_inv  = bytes(d[base + 2 * (u + 2) : base + 2 * (u + 2) + 6])
+                old_if   = bytes(d[base + 2 * (u + 6) : base + 2 * (u + 6) + 2])
+                new_inv  = struct.pack('<HHH', 0x1071, m_ihr, res_reg)
+                new_if   = struct.pack('<BB', 0x38, mr_reg)
+                return [
+                    (base + 2 * u,       old_sget, b'\0\0\0\0'),
+                    (base + 2 * (u + 2), old_inv,  new_inv),
+                    (base + 2 * (u + 6), old_if,   new_if),
+                ]
+    return None
+
+def find_clinit_patches_85(d):
+    """One UI 8.5: CameraResolutionMap.initializeBackVideoResolutionMapMap()"""
+    u32, u16, strs, typs, flds, mths, clss, nfld, nmth, ncls, string, typ = dex_helpers(d)
+    wanted = {
+        'RESOLUTION_3840X2160_24FPS': None,
+        'RESOLUTION_1920X1080_24FPS': None,
+        'RESOLUTION_4000X1868': None,
+        'RESOLUTION_2224X1080': None,
+    }
+    for fi in range(nfld):
+        ci, _, ni = struct.unpack_from('<HHI', d, flds + 8 * fi)
+        if typ(ci) == 'Lcom/sec/android/app/camera/interfaces/Resolution;':
+            n = string(ni)
+            if n in wanted:
+                wanted[n] = fi
+    if any(v is None for v in wanted.values()):
+        return None
+    for c in range(ncls):
+        o = clss + 32 * c
+        if typ(u32(o)) != 'Lcom/sec/android/app/camera/util/CameraResolutionMap;':
+            continue
+        p = u32(o + 24); assert p, 'CameraResolutionMap has no class data'
+        ns, p = uleb(d, p); ni, p = uleb(d, p); nd, p = uleb(d, p); nv, p = uleb(d, p)
+        for _ in range(2 * (ns + ni)): _, p = uleb(d, p)
+        m = 0
+        for _ in range(nd):
+            diff, p = uleb(d, p); _, p = uleb(d, p); code, p = uleb(d, p); m += diff
+            if string(u32(mths + 8 * m + 4)) != 'initializeBackVideoResolutionMapMap' or not code:
+                continue
+            units = u32(code + 12); base = code + 16
+            pairs = [
+                ('RESOLUTION_4000X1868', 'RESOLUTION_3840X2160_24FPS', 'UHD24'),
+                ('RESOLUTION_2224X1080', 'RESOLUTION_1920X1080_24FPS', 'FHD24'),
+            ]
+            patches = []
+            for old_name, new_name, label in pairs:
+                old_fid = wanted[old_name]
+                new_fid = wanted[new_name]
+                hits = []
+                for u in range(units - 1):
+                    if d[base + 2 * u] == 0x62 and u16(base + 2 * u + 2) == old_fid:
+                        hits.append(base + 2 * u + 2)
+                assert len(hits) == 1, 'expected 1 sget-object for %s in initializeBackVideoResolutionMapMap, found %d' % (old_name, len(hits))
+                patches.append((hits[0], struct.pack('<H', old_fid), struct.pack('<H', new_fid), label))
+            return patches
+    return None
+
+def find_profps_patches(d):
+    res = find_profps_patches_85(d)
+    if res is not None:
+        return res
+    u32, u16, strs, typs, flds, mths, clss, nfld, nmth, ncls, string, typ = dex_helpers(d)
     f_bst = m_cdh = m_s0 = None
     for fi in range(nfld):
         ci, _, ni = struct.unpack_from('<HHI', d, flds + 8 * fi)
@@ -45,7 +151,6 @@ def find_profps_patches(d):
             m_s0 = mi
     if f_bst is None or m_cdh is None or m_s0 is None:
         return None
-
     for c in range(ncls):
         o = clss + 32 * c
         if typ(u32(o)) != 'Led/g;':
@@ -53,7 +158,7 @@ def find_profps_patches(d):
         p = u32(o + 24); assert p, 'Led/g; has no class data'
         ns, p = uleb(d, p); ni, p = uleb(d, p); nd, p = uleb(d, p); nv, p = uleb(d, p)
         for _ in range(2 * (ns + ni)): _, p = uleb(d, p)
-        for count in (nd, nv):          # i can be a direct or a virtual method
+        for count in (nd, nv):
             m = 0
             for _ in range(count):
                 diff, p = uleb(d, p); _, p = uleb(d, p); code, p = uleb(d, p); m += diff
@@ -62,13 +167,13 @@ def find_profps_patches(d):
                 units = u32(code + 12); base = code + 16
                 hits = []
                 for u in range(units - 8):
-                    if u16(base + 2 * u) != 0x0362: continue                 # sget-object v3, BACK_SECOND_TELE
+                    if u16(base + 2 * u) != 0x0362: continue
                     if u16(base + 2 * u + 2) != f_bst: continue
-                    if u16(base + 2 * (u + 2)) != 0x306e: continue           # invoke-virtual {v7, v1, v3}, cd.a.h
+                    if u16(base + 2 * (u + 2)) != 0x306e: continue
                     if u16(base + 2 * (u + 3)) != m_cdh: continue
                     if u16(base + 2 * (u + 4)) != 0x0317: continue
-                    if u16(base + 2 * (u + 5)) != 0x030a: continue           # move-result v3
-                    if u16(base + 2 * (u + 6)) != 0x0339: continue           # if-nez v3, +3
+                    if u16(base + 2 * (u + 5)) != 0x030a: continue
+                    if u16(base + 2 * (u + 6)) != 0x0339: continue
                     if u16(base + 2 * (u + 7)) != 0x0003: continue
                     hits.append(u)
                 assert len(hits) == 1, 'expected 1 BACK_SECOND_TELE check in Led/g;.i, found %d' % len(hits)
@@ -81,16 +186,10 @@ def find_profps_patches(d):
     return None
 
 def find_clinit_patches(d):
-    """Return list of (byte_offset_in_dex, old_reg, new_reg, label) for UHD24 and FHD24 swaps in Lte/f0;-><clinit>()."""
-    u32 = lambda o: struct.unpack_from('<I', d, o)[0]
-    u16 = lambda o: struct.unpack_from('<H', d, o)[0]
-    strs, typs, flds, mths, clss = u32(60), u32(68), u32(84), u32(92), u32(100)
-    nfld, nmth, ncls = u32(80), u32(88), u32(96)
-    def string(i):
-        _, p = uleb(d, u32(strs + 4 * i)); return d[p:d.index(b'\0', p)].decode('utf-8', 'replace')
-    def typ(i):
-        return string(u32(typs + 4 * i))
-
+    res = find_clinit_patches_85(d)
+    if res is not None:
+        return ('85', res)
+    u32, u16, strs, typs, flds, mths, clss, nfld, nmth, ncls, string, typ = dex_helpers(d)
     wanted = {
         'RESOLUTION_3840X2160_24FPS': None,
         'RESOLUTION_1920X1080_24FPS': None,
@@ -100,16 +199,17 @@ def find_clinit_patches(d):
     a2_e_meth = None
     for fi in range(nfld):
         ci, _, ni = struct.unpack_from('<HHI', d, flds + 8 * fi)
-        if typ(ci) == 'Ll9/a2;':
-            n = string(ni)
-            if n in wanted: wanted[n] = fi
+        n = string(ni)
+        if n in wanted and typ(ci).endswith('Resolution;'):
+            wanted[n] = fi
+        elif n in wanted and wanted[n] is None:
+            wanted[n] = fi
     for mi in range(nmth):
         ci, _, ni = struct.unpack_from('<HHI', d, mths + 8 * mi)
-        if typ(ci) == 'Ll9/a2;' and string(ni) == 'e':
-            a2_e_meth = mi; break
+        if typ(ci) == 'La2/e;' and string(ni) == 'e':
+            a2_e_meth = mi
     if any(v is None for v in wanted.values()) or a2_e_meth is None:
         return None
-
     for c in range(ncls):
         o = clss + 32 * c
         if typ(u32(o)) != 'Lte/f0;': continue
@@ -121,7 +221,7 @@ def find_clinit_patches(d):
             diff, p = uleb(d, p); _, p = uleb(d, p); code, p = uleb(d, p); m += diff
             if string(u32(mths + 8 * m + 4)) != '<clinit>' or not code: continue
             units = u32(code + 12); base = code + 16
-            reg_info = {}  # name -> (reg, saved_unit)
+            reg_info = {}
             for u in range(units - 2):
                 if d[base + 2 * u] == 0x62:
                     ref = u16(base + 2 * u + 2); src_reg = d[base + 2 * u + 1]
@@ -131,7 +231,6 @@ def find_clinit_patches(d):
                                 if d[base + 2 * k] == 0x08 and u16(base + 2 * k + 2) == src_reg:
                                     reg_info[name] = (d[base + 2 * k + 1], k); break
             assert len(reg_info) == 4, 'could not resolve all 4 registers: %r' % (reg_info,)
-            # Anchor the map8 (te.f0.i) put() block right after RESOLUTION_4000X1868 is saved
             block_start = reg_info['RESOLUTION_4000X1868'][1] + 1
             block_end = min(block_start + 220, units - 2)
             pairs = [
@@ -153,8 +252,8 @@ def find_clinit_patches(d):
                     if d[base + 2 * u] in (0x08, 0x09, 0x0c, 0x0a, 0x62, 0x13, 0x14, 0x1a, 0x22) and d[base + 2 * u + 1] == new_reg:
                         raise AssertionError('%s register v%d overwritten at unit %d' % (label, new_reg, u))
                 assert old_reg < 256 and new_reg < 256
-                patches.append((hits[0], old_reg, new_reg, label))
-            return patches
+                patches.append((hits[0], bytes([old_reg, 0]), bytes([new_reg, 0]), label))
+            return ('90', patches)
     return None
 
 if len(sys.argv) < 3:
@@ -178,16 +277,17 @@ for _ in range(ncd):
         profps = find_profps_patches(dex)
         if clinit is not None or profps:
             if clinit is not None:
-                for at, old_reg, new_reg, label in clinit:
-                    assert dex[at] == old_reg and dex[at + 1] == 0x00, 'unexpected register bytes at 0x%x' % at
-                    dex[at] = new_reg
-                    print('%s: te.f0.<clinit> te.f0.i %s v%d -> v%d at file offset %d' % (name, label, old_reg, new_reg, start + at))
+                ver, plist = clinit
+                for at, old_b, new_b, label in plist:
+                    assert dex[at:at + len(old_b)] == old_b, 'unexpected bytes at 0x%x' % at
+                    dex[at:at + len(new_b)] = new_b
+                    print('%s: (%s) %s patched at file offset %d' % (name, ver, label, start + at))
                 done_clinit = True
             if profps:
                 for at, old, new in profps:
                     assert dex[at:at + len(old)] == old, 'unexpected BACK_SECOND_TELE bytes at 0x%x' % at
                     dex[at:at + len(new)] = new
-                print('%s: Led/g;.i BACK_SECOND_TELE 10x check unhidden for 25/48/50 fps at file offset %d' % (name, start + profps[0][0]))
+                print('%s: BACK_SECOND_TELE 10x check unhidden for 25/48/50 fps at file offset %d' % (name, start + profps[0][0]))
                 done_profps = True
             dex[12:32] = hashlib.sha1(dex[32:]).digest()
             dex[8:12] = struct.pack('<I', zlib.adler32(bytes(dex[12:])))
@@ -195,19 +295,19 @@ for _ in range(ncd):
             crc = struct.pack('<I', zlib.crc32(bytes(dex)))
             apk[lh + 14:lh + 18] = crc; apk[cd + 16:cd + 20] = crc
     cd += 46 + nl + el + cl
-assert done_clinit, 'Lte/f0;-><clinit> allowlist slots not found in any dex'
+assert done_clinit, 'allowlist slots not found in any dex'
 if not done_profps:
-    print('note: Led/g;.i BACK_SECOND_TELE check not found; the patch enables only 24 fps', file=sys.stderr)
+    print('note: BACK_SECOND_TELE check not found; the patch enables only 24 fps', file=sys.stderr)
 new = hashlib.md5(apk).hexdigest()
 title = '# 24 FPS in standard Video (FHD/UHD/8K)'
 if done_profps:
     title += ' + 10x super tele at 25/48/50 fps in Pro video'
 out = [title + ': SamsungCamera.apk (%s, md5 %s) -> md5 %s' % (build, stock, new),
-       '# Adds ONLY UHD24 and FHD24 to te.f0.i in Lte/f0;-><clinit>() by replacing unused Fold/Flip slots',
-       '# (4000x1868 -> UHD24, 2224x1080 -> FHD24; 8K24 is already in te.f0.i). Leaves te.c0.c() stock so QHD stays hidden.']
+       '# Adds ONLY UHD24 and FHD24 to standard-Video allowlist by replacing unused Fold/Flip slots',
+       '# (4000x1868 -> UHD24, 2224x1080 -> FHD24; 8K24 is already present).']
 if done_profps:
-    out += ['# Unhides BACK_SECOND_TELE at 25/48/50 fps in Pro video in Led/g;.i: the 10x branch uses the',
-            '# same 8K-only check as the 3x (cd.a.h -> te.c0.S0), so it shows in those modes and stays hidden at 8K.']
+    out += ['# Unhides BACK_SECOND_TELE at 25/48/50 fps in Pro video: the 10x branch uses the',
+            '# same 8K-only check as the 3x (isVideoResolutionSupported -> isHighResolution).']
 out += ['# Made by tools/cam24patch.py. Format: <zero-based file offset> <new byte in octal>']
 out += ['%d %o' % (i, b) for i, (a, b) in enumerate(zip(orig, apk)) if a != b]
 out_path = sys.argv[3] if len(sys.argv) > 3 else 'SamsungCamera-24fps-%s.patch' % build

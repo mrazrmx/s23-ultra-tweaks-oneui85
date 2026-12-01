@@ -87,7 +87,7 @@ for i in range(ni, min(ni + 8, me)):
 if vRA is None: bail("ResolveInfo.activityInfo iput not found")
 def prevnb(i):
     i -= 1
-    while i > ms and L[i].strip() == '': i -= 1
+    while i > ms and (L[i].strip() == '' or L[i].lstrip().startswith('.line ')): i -= 1
     return i
 i1 = prevnb(ni); m1 = re.match(r'if-nez (v\d+), :(\w+)$', L[i1].strip())
 i2 = prevnb(i1); m2 = re.match(r'if-nez (v\d+), :(\w+)$', L[i2].strip())

@@ -35,7 +35,7 @@ def find_insns(d):
                 diff, p = uleb(d, p); _, p = uleb(d, p); code, p = uleb(d, p); m += diff
                 if string(u32(meths + 8 * m + 4)) == 'getAvailabilityStatus':
                     assert code, 'method has no code'; n = 2 * u32(code + 12)   # instruction bytes
-                    for i in range(code + 16, code + 16 + n - 4):
+                    for i in range(code + 16, code + 16 + n - 3):
                         if (d[i] == 0x12 and d[i + 1] >> 4 == 3 and d[i + 2] == 0x0f
                                 and d[i + 3] == d[i + 1] & 0x0f):   # const/4 vA, #3; return vA
                             return i

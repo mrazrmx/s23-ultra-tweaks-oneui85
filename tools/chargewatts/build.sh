@@ -59,7 +59,8 @@ case $KIND in
     [ -n "$K" ] || { echo "KeyguardSecIndicationController not found" >&2; exit 1; }
     "$PY" -I "$D/hook.py" "$K"; PKG=com/android/systemui/statusbar
     C=$(classfile --include='ChargingNotification$show$1.smali' '^\.class .*Lcom/android/systemui/power/feature/charginginfo/ChargingNotification\$show\$1;')
-    [ -n "$C" ] || { echo 'ChargingNotification$show$1 not found' >&2; exit 1; }
+    [ -n "$C" ] || C=$(classfile --include='ChargingNotification.smali' '^\.class .*Lcom/android/systemui/power/notification/ChargingNotification;')
+    [ -n "$C" ] || { echo 'ChargingNotification not found' >&2; exit 1; }
     "$PY" -I "$D/noticehook.py" "$C"; K="$K
 $C"
     R7=$(classfile --include=WifiRepositoryImpl.smali '^\.class .*Lcom/android/systemui/statusbar/pipeline/wifi/data/repository/prod/WifiRepositoryImpl;')
@@ -68,7 +69,7 @@ $C"
 $R7"
     cp "$D/S23Watts.java" "$D/S23Wifi7.java" "$W/src/" ;;
   aod)
-    K=$("$PY" -I "$D/aodhook.py" "$W/at" | tee /dev/stderr | sed -n 's/^hooked .* returns in //p'); PKG=s23tweaks
+    "$PY" -I "$D/aodhook.py" "$W/at" > "$W/aod.log"; cat "$W/aod.log" >&2; K=$(sed -n 's/^hooked .* returns in //p' "$W/aod.log"); PKG=s23tweaks
     sed 's/^package com\.android\.systemui\.statusbar;/package s23tweaks;/' "$D/S23Watts.java" > "$W/src/S23Watts.java" ;;
 esac
 javac -cp "$APKTOOL" -d "$W/asm" "$D/Asm.java"

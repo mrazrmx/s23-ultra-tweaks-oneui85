@@ -72,8 +72,8 @@ QS_PKG=com.samsung.android.app.sharelive      # Quick Share: AirDrop is its "Sha
 # Firmware the AirDrop/Wi-Fi 7 kernel modules are checked against (one line each, read by customize.sh).
 # All are One UI 9 build GZIF on GKI kernel 34343818, and their whole Wi-Fi stack (cnss2, mhi, cfg80211,
 # mac80211, ipa) has the same code and symbol CRCs as S918WVLU8GZIF, which the modules are built on.
-AIRDROP_KBASE=5.15.197-android13-8-34343818-ab
-AIRDROP_FW="S918WVLU8GZIF S918BXXUAGZIF S918U1UEU8GZIF S918USQU8GZIF S918NKSU8GZIF S9180ZHU8GZIF"
+AIRDROP_KBASE=5.15.189-android13-8-33413713-ab
+AIRDROP_FW="S918BXXSAFZH3 S918WVLU8GZIF S918BXXUAGZIF S918U1UEU8GZIF S918USQU8GZIF S918NKSU8GZIF S9180ZHU8GZIF"
 # KREL: the kernel release, read once (a probe asked uname up to a dozen times). Cleared first: a variable of that
 # name in the caller's environment must not stand in for it.
 KREL=""; PDA=""   # PDA: the firmware name (ro.build.PDA), set by phone_facts
@@ -120,26 +120,29 @@ AIR=$PL/airdrop                              # the airdrop/wifi7 download: kerne
 # is used first. "tweak:md5" lines are per stock file: only the one whose md5 matches this phone's is
 # fetched (hideksu: one patched services.jar per stock services.jar, see hks_row).
 PAYLOAD_URL=https://github.com/dtechterminal/s23-ultra-tweaks/releases/download/payloads-S918WVLU8GZIF
-PAYLOADS="airdrop airdrop-S918WVLU8GZIF-2.tar.gz deed1ee54334dbbf6086d2aa0d194183006826913a662900377f3760d7966e1c
+PAYLOADS="airdrop airdrop-S918BXXSAFZH3-1.tar.gz 781355a6ba8c37af458dc09ae4b33d3b3066413754d51b6ad40f5eb81ee573ea
 logvideo logvideo-luts.tar.gz ed688855d75d9ff964a2f9f904cb7189b6adb897940fb61fe3a4c8049c73ecbe
 hideksu:30d17f5d60b0d42585b97a94412f6e12 hideksu-S918WVLU8GZIF-2.tar.gz 97d190c645aa8c10f716210286f117f0fce69b3a09501fb3e83223a0c2c0b8ec
 hideksu:7dc62286f9f0675f84459943cdc397b6 hideksu-7dc62286.tar.gz 38d5719706ec67331fb9199b0934e9551ac814f5d2970c1cbfc3099dd286d4e2
 hideksu:c438dd27a76486855d01e74379e13b5d hideksu-c438dd27.tar.gz 0b3f9991d5cb3e46cd8953d8d4e776005ff1a61b30f222aeb6af9ad919745dbf
+hideksu:ed158a94f710c408dbc25643c776bcab hideksu-ed158a94.tar.gz 4cb63c6189b7e9a0b63975ad0ac95997040a87fc8f653d6c1edb5c8b9c24f546
 camerahdr camerahdr-S918WVLU8GZIF.tar.gz ed4d9be902918d1d014b91d3fd53cec42512f58744a398ec4e0888be04116bcc
 hdr2023 hdr2023-S918WVLU8GZIF.tar.gz 0f31937af2f04e2edcf1a2319298dfb97e3493aea558be6f3e0070fdb9b37eba
-audioeraser audioeraser-S918WVLU8GZIF.tar.gz a11d2868b3d8ba0121554ea2a31bb65256e0c141c6033c4e6ddb4770f4d11704
-colortone colortone-S918WVLU8GZIF.tar.gz 4be28f16e3631f1e377ecec9ad2b5b78d1abf8c6a9b971435c7ac12604f75e40
-galaxyai galaxyai-S918WVLU8GZIF.tar.gz 5619aaee7580b985df300dcfca1fadc56bc774f60ebb2af9db975876dfe01c0e
-settingssearch settingssearch-S918WVLU8GZIF.tar.gz bddfa32a08def256b7497730a0e7faecf7b1621655ce0cc85bec423843357042
+audioeraser audioeraser-S918BXXSAFZH3-1.tar.gz e898da86442dd9b7f577c137fa65081fe545a696670a8d5f19d77eb6b184ffdd
+colortone colortone-S918BXXSAFZH3-1.tar.gz 1e0cd074b0664dc510cf0f508a69332168ce0320adeedb4abf043c447b41a3bb
+galaxyai galaxyai-S918BXXSAFZH3-1.tar.gz 36c85fd4e5cb33a779618f546b1df13f3a09c0eb765153e59cc444a8a01fa636
+settingssearch settingssearch-S918BXXSAFZH3-1.tar.gz 2ccdd488c59f3ed2340bfee854f130d2471554a6cb2beb8a7ada410a926183c1
 callscreen callscreen-S918WVLU8GZIF.tar.partaa 6a8d141557050e738b3a805d741463aae46b9322732bdd3039d836c0d116af9a
 callscreen callscreen-S918WVLU8GZIF.tar.partab 3335ea84794746040513e4297175736d792a19f378187d7b970c4058bc421025
 chargewatts:adcea3e330bb75ab20c8a3602d5a3a65 chargewatts-S918WVLU8GZIF-5.tar.gz e359297b48c69f921f4b54a52f0c018787fd67167402d1272c730a5d954ffc34
-chargewatts:fbd2cd7e81ccce52bf1f4720f973ddb7 chargewatts-S918BXXUAGZIF-4.tar.gz cef9e649277c32fc7b300fb701b2b115404cc756d30f0612aa5a4f40d85c70a2"
+chargewatts:fbd2cd7e81ccce52bf1f4720f973ddb7 chargewatts-S918BXXUAGZIF-4.tar.gz cef9e649277c32fc7b300fb701b2b115404cc756d30f0612aa5a4f40d85c70a2
+chargewatts:2c41c83f7795e61cf0e75a79fa769a44 chargewatts-S918BXXSAFZH3-1.tar.gz e72d7522dff80bc5835ddee024ed8dbef660b638441baaa852adddc15efe3a23"
 SETTINGS=/system/priv-app/SecSettings/SecSettings.apk
 # colortone: firmware, md5 of its SecSettings.apk, md5 with files/SecSettings-ead-<firmware>.patch applied
 # (tools/eadpatch.py makes the patch and prints both for another firmware's APK)
 SETTINGS_EAD="S918WVLU8GZIF 5b8afa24f17e090d57380b8ebbd3dcee f499f2e574a47eca0414f470e1ae20e8
-S918BXXUAGZIF 5b20b1a68f94d01bba5a776e15ffdc30 de6d142d238849198810dfe70fada8dd"
+S918BXXUAGZIF 5b20b1a68f94d01bba5a776e15ffdc30 de6d142d238849198810dfe70fada8dd
+S918BXXSAFZH3 83bb5065bc870cf11a4593e9a7140312 51288fb7de86d294b2e6b1b992ffc405"
 ead_row() { echo "$SETTINGS_EAD" | awk -v b="${PDA:-$(getprop ro.build.PDA)}" '$1 == b'; }
 ead_builds() { echo "$SETTINGS_EAD" | awk '{print $1}' | tr '\n' ' ' | sed 's/ $//; s/ / or /g'; }
 # Patch files hold "<byte offset> <octal value>" lines and are LF in the repo; a CRLF checkout
@@ -150,7 +153,8 @@ ead_builds() { echo "$SETTINGS_EAD" | awk '{print $1}' | tr '\n' ' ' | sed 's/ $
 # goes on top of the colortone patch, as both touch different bytes of the same APK's stored dex.
 # firmware, stock md5, md5 with files/SecSettings-nh-<firmware>.patch, md5 with the colortone patch,
 # md5 with both (tools/nhpatch.py makes them)
-SETTINGS_NH="S918BXXUAGZIF 5b20b1a68f94d01bba5a776e15ffdc30 9d87d879ce01bd65c98cd7dfcf1063ab de6d142d238849198810dfe70fada8dd 854ca78b2a6c9cd2020d1326a0c5a13a"
+SETTINGS_NH="S918BXXUAGZIF 5b20b1a68f94d01bba5a776e15ffdc30 9d87d879ce01bd65c98cd7dfcf1063ab de6d142d238849198810dfe70fada8dd 854ca78b2a6c9cd2020d1326a0c5a13a
+S918BXXSAFZH3 83bb5065bc870cf11a4593e9a7140312 b1a991f509d14e20473e918fcd1c2530 51288fb7de86d294b2e6b1b992ffc405 5c48d2dd964d2d179b88d189423effa8"
 nh_row() { echo "$SETTINGS_NH" | awk -v b="${PDA:-$(getprop ro.build.PDA)}" '$1 == b'; }
 nh_builds() { echo "$SETTINGS_NH" | awk '{print $1}' | tr '\n' ' ' | sed 's/ $//; s/ / or /g'; }
 CAM_APK=/system/priv-app/SamsungCamera/SamsungCamera.apk
@@ -158,7 +162,8 @@ CAM_APK=/system/priv-app/SamsungCamera/SamsungCamera.apk
 # patched, the patch in files/, and the firmware it came from. Any firmware whose stock Camera APK is listed
 # works; tools/cam24patch.py makes the patch and prints both md5s for another APK.
 CAMERA_24FPS="174e38e111f53c92eea54fd8b9a8c1c6 b22942b22ec14896bc02277d319b7623 SamsungCamera-24fps-S918BXXUAGZIF.patch S918BXXUAGZIF
-e7c89df10d6607ea1ddeedceee961903 650dc854741a92f54be455fc19cd4c89 SamsungCamera-24fps-17.0.00.43.patch S918WVLU8GZIF"
+e7c89df10d6607ea1ddeedceee961903 650dc854741a92f54be455fc19cd4c89 SamsungCamera-24fps-17.0.00.43.patch S918WVLU8GZIF
+bd9ada2f964a3c4cface4f833c8ca8a3 e9199a00df0aaedb6ffaa8fdf5291e91 SamsungCamera-24fps-S918BXXSAFZH3.patch S918BXXSAFZH3"
 # the row for the Camera APK in place now (stock, or our patched copy bound over it)
 cam24_row() { m=$(md5 $CAM_APK); echo "$CAMERA_24FPS" | awk -v m="$m" '$1 == m || $2 == m'; }
 # the bound Camera APK is one whose patch also unhides the 10x (the patch header says so)
@@ -3039,7 +3044,8 @@ KSUJAR=/system/framework/services.jar
 # is a PAYLOADS line "hideksu:<stock md5>".
 HIDEKSU_JARS="30d17f5d60b0d42585b97a94412f6e12 d5c7137d150af41dc934594278ebb8a4 SM-S918W S918WVLU8GZIF (XAC)
 7dc62286f9f0675f84459943cdc397b6 a5449f73103be635f03fb6fdaf9f7d98 SM-S918B (INS)
-c438dd27a76486855d01e74379e13b5d f4918c7454965788ecc0c9003cbea941 SM-S918U1"
+c438dd27a76486855d01e74379e13b5d f4918c7454965788ecc0c9003cbea941 SM-S918U1
+ed158a94f710c408dbc25643c776bcab c28d7c4af19c9ef704a1f1a0b428fd7a SM-S918B S918BXXSAFZH3 (ZTO)"
 # services.jar is bound from our tmpfs (hideksu_apply's, or a test build put there by hand)
 hks_ours() { grep -F " $KSUJAR " /proc/self/mountinfo 2>/dev/null | grep -q " - tmpfs s23tweaks_svc "; }
 # the row for the services.jar in place now (stock, or our patched copy bound over it)
@@ -3094,7 +3100,9 @@ CW_ROWS="systemui adcea3e330bb75ab20c8a3602d5a3a65 030c2e854baf05a2ad929da5aed96
 aod 8765be536661cd4f6f8c2e29a6006766 90f34f5d1af98bea2e5ed71594f73339 52326400 8.9.65.90
 aod ea75116a19018c6cb95a0701f506522c 5516690875ece0aa5c48c6f70d72f403 40398848 8.9.67.3
 systemui fbd2cd7e81ccce52bf1f4720f973ddb7 e11054e2fc01140485fd3eaeeb09a775 95891456 S918BXXUAGZIF
-aod cb572b0e9e3fcdfd7416af8a116ff4cb bba34e790b4ced94f36f13871d36baca 52326400 8.9.65.90"
+aod cb572b0e9e3fcdfd7416af8a116ff4cb bba34e790b4ced94f36f13871d36baca 52326400 8.9.65.90
+systemui 2c41c83f7795e61cf0e75a79fa769a44 ecc0c50b63b2860220e339f91ae1eecc 92409856 S918BXXSAFZH3
+aod 41eac950dc8262dd05abf2d853f781b5 46225fed0a8625bab68d8dc728926128 47775744 8.9.store"
 AOD_SYS=/system/priv-app/AODService_v80/AODService_v80.apk
 aod_apk() { pm path $AOD_PKG 2>/dev/null | sed -n 's/^package://p' | head -n 1; }
 cw_rowof() { m=$(md5 "$2"); echo "$CW_ROWS" | awk -v k=$1 -v m="$m" '$1 == k && ($2 == m || $3 == m)'; }   # cw_rowof <kind> <apk>

@@ -12,5 +12,5 @@ $MK olddefconfig >/dev/null
 scripts/config --file $O/.config --disable TRIM_UNUSED_KSYMS --set-str UNUSED_KSYMS_WHITELIST ""
 $MK olddefconfig >/dev/null
 $MK -j$(nproc) modules_prepare >/dev/null 2>&1
-echo '#define UTS_RELEASE "5.15.197-android13-8-34343818-abS918WVLU8GZIF"' > $O/include/generated/utsrelease.h
+echo '#define UTS_RELEASE "5.15.189-android13-8-33413713-abS918BXXSAFZH3"' > $O/include/generated/utsrelease.h
 echo "vendor tree ready in $O"
