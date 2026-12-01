@@ -952,7 +952,13 @@ static int wonder_tx_last_beacon(struct ieee80211_hw *hw)
 	return wonder->iftype == NL80211_IFTYPE_ADHOC;
 }
 
+static int wonder_set_rts_threshold(struct ieee80211_hw *hw, u32 value)
+{
+	return 0;
+}
+
 static const struct ieee80211_ops wonder_mac80211_ops = {
+	.set_rts_threshold = wonder_set_rts_threshold,
 	.tx                 = wonder_tx,
 	.start              = wonder_start,
 	.stop               = wonder_stop,
@@ -1063,6 +1069,8 @@ void *wonder_mac80211_init(void)
 
 	/* Set Hardware Capabilities */
 	ieee80211_hw_set(hw, SUPPORTS_PS);
+
+	ieee80211_hw_set(hw, HAS_RATE_CONTROL);
 	ieee80211_hw_set(hw, SINGLE_SCAN_ON_ALL_BANDS);
 	ieee80211_hw_set(hw, SIGNAL_DBM);
 	/* Support AMSDU */
