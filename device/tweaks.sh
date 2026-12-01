@@ -122,7 +122,7 @@ AIR=$PL/airdrop                              # the airdrop/wifi7 download: kerne
 # is used first. "tweak:md5" lines are per stock file: only the one whose md5 matches this phone's is
 # fetched (hideksu: one patched services.jar per stock services.jar, see hks_row).
 PAYLOAD_URL=https://github.com/mrazrmx/s23-ultra-tweaks-oneui85/releases/download/payloads-S918BXXSAFZH3
-PAYLOADS="airdrop airdrop-S918BXXSAFZH3-1.tar.gz 781355a6ba8c37af458dc09ae4b33d3b3066413754d51b6ad40f5eb81ee573ea
+PAYLOADS="airdrop airdrop-S918BXXSAFZH3-1.tar.gz 036dfee8d4c386093e35123b4c9bdf8c686b97bc3f8b35c6924f0623af23cdcc
 logvideo logvideo-luts.tar.gz ed688855d75d9ff964a2f9f904cb7189b6adb897940fb61fe3a4c8049c73ecbe
 hideksu:30d17f5d60b0d42585b97a94412f6e12 hideksu-S918WVLU8GZIF-3.tar.gz f94a5d36888ef9e6d48b79edfab9de494610579c894ceafb3c99497f3bb3add1
 hideksu:7dc62286f9f0675f84459943cdc397b6 hideksu-7dc62286-3.tar.gz c8ce76c034193be6688edfcbf2a84dbb526a6117101f3921b6d386eac522c62f
