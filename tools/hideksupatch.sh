@@ -6,7 +6,7 @@
 #
 # The patch adds src/hideksu/H.smali and calls it from two places, so the KernelSU manager is hidden from
 # apps both when they query packages and when they launch an activity by explicit component:
-#   - H.f (caller is an app, appId >= 10000, other than df.root, the manager or the Samsung launcher, and
+#   - H.f (caller is an app, appId >= 10000, other than df.root, the manager, the Samsung launcher or the package installer, and
 #     the queried package is the manager) at the top of AppsFilterBase.shouldFilterApplicationInternal,
 #     returning "filtered" when it says so. Covers package queries (getPackageInfo, resolve, query...).
 #   - H.g (same caller/exempt rule, keyed on the resolved activity's package) in
@@ -121,6 +121,13 @@ PY
 apktool b -q -o "$W/services.jar" "$W/d" || die "apktool couldn't rebuild the jar"
 # apktool stamps every entry with the build time; fixed times make the same stock jar give the same patched one
 python3 -I "$ROOT/tools/zipnorm.py" "$W/services.jar"
+# The dex entries are stored; ART maps them from the jar only when each starts on a 4-byte boundary, as in the
+# stock jar. apktool doesn't align them, and an unaligned dex is copied into system_server's memory (about 28 MB)
+# and can't be used with an odex.
+ZA=$(command -v zipalign || ls "${ANDROID_HOME:-/nonexistent}"/build-tools/*/zipalign 2>/dev/null | tail -n 1) || true
+[ -n "$ZA" ] || die "zipalign not found (Android SDK build-tools; set ANDROID_HOME)"
+"$ZA" -f 4 "$W/services.jar" "$W/aligned.jar" && "$ZA" -c 4 "$W/aligned.jar" || die "zipalign failed"
+mv "$W/aligned.jar" "$W/services.jar"
 
 stock=$(md5 "$IN"); mkdir -p "$OUT"
 T=$OUT/hideksu-${stock:0:8}.tar.gz

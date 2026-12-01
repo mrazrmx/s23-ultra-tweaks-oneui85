@@ -12,8 +12,8 @@ set -euo pipefail
 # The whole script is inside main(), so a partial download can't run half a script and nothing
 # below can read the rest of the script from stdin (curl | bash).
 main() {
-REPO=dtechterminal/s23-ultra-tweaks
-VERSION=v1.8.17
+REPO=mrazrmx/s23-ultra-tweaks-oneui85
+VERSION=v1.8.18
 AIRDROP_KBASE=5.15.189-android13-8-33413713-ab; AIRDROP_FW="S918BXXSAFZH3 S918WVLU8GZIF S918BXXUAGZIF S918U1UEU8GZIF S918USQU8GZIF S918NKSU8GZIF S9180ZHU8GZIF"   # as in device/tweaks.sh
 PHONE_DIR=/data/adb/s23tweaks          # state (and the code, when the module isn't installed)
 MODULE_DIR=/data/adb/modules/s23_ultra_tweaks
@@ -216,7 +216,7 @@ else
   can_ct=1; why_ct=""; case "$build" in S918WVLU8GZIF|S918BXXUAGZIF|S918BXXSAFZH3) ;; *) can_ct=0; why_ct="needs firmware S918WVLU8GZIF or S918BXXUAGZIF (it patches that build's Settings app)" ;; esac   # SETTINGS_EAD in device/tweaks.sh
   # hideksu goes by the framework file, not the firmware: stock and patched services.jar md5s as in HIDEKSU_JARS (device/tweaks.sh),
   # and older patched ones (f4c59669: S918W before -2), still bound while a phone updates
-  HKS_MD5="30d17f5d60b0d42585b97a94412f6e12 d5c7137d150af41dc934594278ebb8a4 f4c5966939637df194bb465478234fc3 7dc62286f9f0675f84459943cdc397b6 a5449f73103be635f03fb6fdaf9f7d98 c438dd27a76486855d01e74379e13b5d f4918c7454965788ecc0c9003cbea941 ed158a94f710c408dbc25643c776bcab c28d7c4af19c9ef704a1f1a0b428fd7a"
+  HKS_MD5="30d17f5d60b0d42585b97a94412f6e12 fb5a27141c0ed605264460c5aba0cd53 d5c7137d150af41dc934594278ebb8a4 f4c5966939637df194bb465478234fc3 7dc62286f9f0675f84459943cdc397b6 8f6160871ad23edf01b823d939a61884 a5449f73103be635f03fb6fdaf9f7d98 c438dd27a76486855d01e74379e13b5d 163e0c3bcae291cd4ad08df1e5ec2fb5 f4918c7454965788ecc0c9003cbea941 ed158a94f710c408dbc25643c776bcab 1ecb26be1b4dc4b2eaf4b76add3cc277 c28d7c4af19c9ef704a1f1a0b428fd7a"
   jar_md5=$(sh_ md5sum /system/framework/services.jar 2>/dev/null | cut -d' ' -f1)
   can_ksu=0; why_ksu="this phone's services.jar isn't one a patch was made from (S918W S918WVLU8GZIF, S918B INS, S918U1)"
   case " $HKS_MD5 " in *" ${jar_md5:-none} "*) can_ksu=1; why_ksu="" ;; esac
@@ -402,7 +402,7 @@ same_picks() { [ "$(printf '%s\n' $1 | sort -u | tr '\n' ' ')" = "$(printf '%s\n
 # the lock (tweaks.sh's own exit code, printed on the phone because an old adb doesn't pass it on)
 start_apply() {
   local o
-  o=$(sh_ "su -c 'sh $TW start \"$picked\"; echo S23T_RC=\$?.'" 2>&1)
+  o=$(sh_ "su -c 'sh $TW start \"$picked\" full; echo S23T_RC=\$?.'" 2>&1)   # full: every check (tweaks.sh quick_plan)
   case "$o" in *S23T_RC=0.*) return 0 ;; *S23T_RC=3.*) return 3 ;; esac
   die "the phone didn't start the apply: $(printf '%s' "$o" | sed 's/S23T_RC=[0-9]*\.//' | tr '\n' ' ')"
 }
