@@ -345,6 +345,16 @@ details[open] > summary::after { transform: rotate(180deg); }
 .tray-effects li::before { content: ""; flex: none; width: 4px; height: 4px; border-radius: 50%; background: currentColor; margin-top: 7px; }
 .tray-actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
 .tray-actions #undo { margin-right: auto; }
+/* Compact tray for One UI 8.5 port */
+.tray-inner { padding: 10px 14px 10px 16px; gap: 8px; }
+.tray-sentence { max-height: 84px; gap: 6px; }
+.tray-sentence .verb-on, .tray-sentence .verb-off { margin-bottom: 4px; font-size: 11px; }
+.tray-sentence .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; padding-bottom: 2px; }
+.tray-sentence .chips::-webkit-scrollbar { display: none; }
+.tray-sentence .chip { flex: none; height: 28px; font-size: 13px; padding: 0 10px 0 4px; }
+.tray-sentence .chip .ico { width: 20px; height: 20px; }
+.tray-effects { max-height: 44px; font-size: 12px; line-height: 16px; }
+.tray-actions .fab { min-height: 44px; }
 /* the extended FAB: 56 dp, 16 dp corners that open to 28 dp while pressed */
 .fab {
   min-height: 56px; border-radius: var(--shape-lg); padding: 0 20px 0 16px; gap: 12px; font-size: 16px; line-height: 24px; font-weight: 600;
