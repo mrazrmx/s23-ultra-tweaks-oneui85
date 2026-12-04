@@ -132,7 +132,7 @@ hideksu:c438dd27a76486855d01e74379e13b5d hideksu-c438dd27-3.tar.gz 8613b381d3ce9
 hideksu:ed158a94f710c408dbc25643c776bcab hideksu-ed158a94-3.tar.gz 4478f367788265088f81cd2bfe133ad03abb2eeeaa699191a2794072ff23c568
 camerahdr camerahdr-S918WVLU8GZIF.tar.gz ed4d9be902918d1d014b91d3fd53cec42512f58744a398ec4e0888be04116bcc
 hdr2023 hdr2023-S918WVLU8GZIF.tar.gz 0f31937af2f04e2edcf1a2319298dfb97e3493aea558be6f3e0070fdb9b37eba
-audioeraser audioeraser-S918BXXSAFZH3-1.tar.gz e898da86442dd9b7f577c137fa65081fe545a696670a8d5f19d77eb6b184ffdd
+audioeraser audioeraser-S918BXXSAFZH3-1.tar.gz 4f78768307cdc28d51713f7c98fc05fde6f186c70da73f229d29d53fe94f906e
 colortone colortone-S918BXXSAFZH3-1.tar.gz 1e0cd074b0664dc510cf0f508a69332168ce0320adeedb4abf043c447b41a3bb
 galaxyai galaxyai-S918BXXSAFZH3-1.tar.gz 36c85fd4e5cb33a779618f546b1df13f3a09c0eb765153e59cc444a8a01fa636
 settingssearch settingssearch-S918BXXSAFZH3-1.tar.gz 2ccdd488c59f3ed2340bfee854f130d2471554a6cb2beb8a7ada410a926183c1
@@ -2331,7 +2331,7 @@ hl_desc() {
 # Audio Eraser (Gallery > video > Edit > Audio eraser). The S23's video editor engine was built with
 # its audio scanner compiled out ("AudioScanner is not supported"), and the S23 lacks the S24's
 # sound-separation libraries and models. Only Gallery's video editor loads the engine.
-AE_LIBS="libsbs.so libtensorflowlite_gpu_delegate.so libmultisourceseparator.so libmultisourceseparator.audio.samsung.so"
+AE_LIBS="libsbs.so libtensorflowlite_gpu_delegate.so libmultisourceseparator.so libmultisourceseparator.audio.samsung.so libmediacontextanalyzer.so libvideo-highlight-arm64-v8a.so"
 AE_ETC="public.libraries-audio.samsung.txt mss_v0.23.0_VMWO_2_fp32.sorione fastScanner.tflite"
 VE=libveframework.videoeditor.samsung.so
 audioeraser_stage() {
