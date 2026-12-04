@@ -13,7 +13,7 @@ set -euo pipefail
 # below can read the rest of the script from stdin (curl | bash).
 main() {
 REPO=mrazrmx/s23-ultra-tweaks-oneui85
-VERSION=v1.8.19
+VERSION=v1.8.20
 AIRDROP_KBASE=5.15.189-android13-8-33413713-ab; AIRDROP_FW="S918BXXSAFZH3 S918WVLU8GZIF S918BXXUAGZIF S918U1UEU8GZIF S918USQU8GZIF S918NKSU8GZIF S9180ZHU8GZIF"   # as in device/tweaks.sh
 PHONE_DIR=/data/adb/s23tweaks          # state (and the code, when the module isn't installed)
 MODULE_DIR=/data/adb/modules/s23_ultra_tweaks
@@ -109,7 +109,7 @@ esac
 # ---- the tweaks ----
 # Grouped in categories. A category letter picks every available tweak in it.
 # One line per tweak, in menu order: id|category|gate|opt-in|description (no "|" in the description).
-#   The number in the menu is the line's position here, and the README uses those numbers: add new
+#   The number in the menu is the line's position here, and docs/GUIDE.md uses those numbers: add new
 #   tweaks at the end.
 #   gate    "-", or the name of the can_<gate>/why_<gate> pair below that says whether this phone can
 #           take the tweak (used only when the phone's tweaks.sh can't say so itself, see "probe")
@@ -171,6 +171,9 @@ nowbriefnews|D|nb|0|Now Brief news: Now Brief's News card (top stories for the S
 camlab|B|-|1|Camera lab (experimental): Super steady and Night hyperlapse in Hyperlapse, and Camera Assistant's DOF adapter correction (newer models' camera switches the S23's own Camera app has)
 usbncm|A|-|1|USB tethering for Macs: USB tethering uses CDC-NCM instead of Samsung's RNDIS, which macOS (and Linux, and Windows 11) drives without extra drivers; Windows 7/8 and many Windows 10 PCs need RNDIS, so leave it off there. While it's on, Samsung's USB tethering switch greys out with a MirrorLink note; unplug the cable to stop. The computer sees the phone under its own name (Settings > About phone > Name, read at each apply) from the next replug, not SAMSUNG_Android. Stays after a reboot; unpicking puts RNDIS back (tested with a Mac; pick it by number)
 applehotspot|A|-|1|Hotspot as an iPhone Personal Hotspot: the Mobile Hotspot adds Apple's Personal Hotspot element to its beacons, so a Mac (and iPhones and iPads) treats it as an iPhone hotspot: macOS marks the connection expensive and uses Low Data Mode, so less background traffic. Not Instant Hotspot (that needs an iPhone on your Apple Account). A small helper adds it at each hotspot start; turn the hotspot off and on once after applying (tested with a Mac; pick it by number)
+lmkfix|E|-|1|Fewer app reloads: Android's memory killer stops closing background apps every few seconds. Samsung's lmkd counts zram as if it held only as much as it uses (ratio 1), so it thinks swap is nearly full with gigabytes free; this sets its own swap_compression_ratio to 3 (zram measured at about 3x). Lasts until a reboot
+netspeed|C|-|1|Network speed in the status bar: shows how fast data is moving (Samsung's own speed meter, which SystemUI has but Settings hides on most S23 firmware). Stays after a reboot until you unpick it
+nosecure|E|-|1|Screenshots everywhere: apps can no longer block screenshots, screen recording or Circle to Search (Android's own developer switch; lasts until a reboot, set again at boot; streaming apps' DRM video can still be black; protected screens also show in Recents; pick it by number)
 # <<< TWEAKS
 EOF
 avail=(); why=()

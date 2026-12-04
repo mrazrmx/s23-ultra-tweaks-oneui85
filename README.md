@@ -14,7 +14,7 @@ O projeto original [**s23-ultra-tweaks**](https://github.com/dtechterminal/s23-u
 
 Porém, a One UI 9.0 é a última atualização do Galaxy S23 Ultra, removeu bibliotecas importantes de sistema/câmera e trouxe regressões que a Samsung planeja corrigir apenas na One UI 9.5 (que o S23 não receberá). Este repositório mantém um **port dedicado e independente para quem prefere permanecer na One UI 8.5**, trazendo os mesmos recursos do projeto original — sem risco de atualização cruzada com a One UI 9.0.
 
-- **Numeração sincronizada:** a versão deste port (`v1.8.19`) acompanha a numeração do projeto original para facilitar saber exatamente quais correções do upstream já foram portadas.
+- **Numeração sincronizada:** a versão deste port (`v1.8.20`) acompanha a numeração do projeto original para facilitar saber exatamente quais correções do upstream já foram portadas.
 - **Canal de atualização isolado:** `updateJson` e `PAYLOAD_URL` apontam exclusivamente para este repositório (`mrazrmx/s23-ultra-tweaks-oneui85`).
 - **Sem escrita em partições:** todas as alterações funcionam via overlay, bind mount, carregamento de módulos ou flags em runtime — um reboot sempre devolve o aparelho ao estado stock.
 
@@ -22,6 +22,7 @@ Porém, a One UI 9.0 é a última atualização do Galaxy S23 Ultra, removeu bib
 
 ## Novidades deste port
 
+- **v1.8.20** — Sincronizado com a `v1.8.20` do upstream: 3 novos tweaks (**`lmkfix`** para reduzir recarregamentos de apps em segundo plano, **`netspeed`** para exibir velocidade de rede nativa na barra de status e **`nosecure`** para prints/gravação de tela em apps bloqueados), gravador de log ~9x mais leve, fix de overlays empilhados em `/system/etc` + desanexação limpa de `sysbase`, e fix ao desfazer `usbncm`. Mantém a barra compacta da WebUI e o fix do `audioeraser` (`libmediacontextanalyzer.so` + `libvideo-highlight-arm64-v8a.so`) da One UI 8.5.
 - **v1.8.19** — Sincronizado com a `v1.8.19` do upstream: nova WebUI em **Material 3 Expressive** (cores dinâmicas do wallpaper, busca, chips de categoria e tela cheia durante o apply), apply muito mais rápido (~25 s com framework restart no final e reuso do `odex`/`vdex` do `hideksu` entre reboots), e 3 novos tweaks: **`camlab`** (Camera Lab: Super Steady & Night Hyperlapse + adaptador DOF), **`usbncm`** (tethering USB CDC-NCM para Mac com nome real do aparelho) e **`applehotspot`** (hotspot anunciado como Personal Hotspot de iPhone). Todos os payloads da One UI 8.5 (`payloads-S918BXXSAFZH3`) permanecem 100% compatíveis.
 - **v1.8.18** — Primeiro lançamento completo para One UI 8.5 (`SM-S918B`, `S918BXXSAFZH3`, kernel `5.15.189`), já sincronizado com todas as melhorias da `v1.8.18` do upstream: `hideksu` com dex alinhado (`zipalign`) + `odex`/`vdex` compilado no aparelho + visibilidade para o package installer, módulos de kernel Wi-Fi/AirDrop (`kiwi_v2.ko`, `wonder.ko`, `mhifix.ko`, `bwfix.ko`) compilados para `5.15.189` com 0 símbolos indefinidos, payloads nativos do S24 Android 16 (`S928BXXS6DZH2`), `chargewatts` adaptado ao `ChargingNotification` da 8.5, `cam24patch` para `CameraResolutionMap` e `nhpatch` corrigido.
 
@@ -62,7 +63,7 @@ Porém, a One UI 9.0 é a última atualização do Galaxy S23 Ultra, removeu bib
 
 1. Instale o [**DFRoot 4.7**](https://github.com/diabl0w/DFRoot/releases/latest) e o [**KernelSU `samsung-v2.2`**](https://github.com/diabl0w/KernelSU/releases/tag/samsung-v2.2).
 2. Abra o **DFRoot** e toque em **LAUNCH ROOT**.
-3. Baixe o `s23-ultra-tweaks-v1.8.19.zip` na [última release](https://github.com/mrazrmx/s23-ultra-tweaks-oneui85/releases/latest).
+3. Baixe o `s23-ultra-tweaks-v1.8.20.zip` na [última release](https://github.com/mrazrmx/s23-ultra-tweaks-oneui85/releases/latest).
 4. No **KernelSU → Modules → Install**, selecione o ZIP e reinicie.
 5. Após reiniciar, ative o root no DFRoot, abra **KernelSU → Modules → S23 Ultra Tweaks (One UI 8.5)** (ícone de página), escolha os tweaks desejados e toque em **Apply**.
    - Os payloads necessários são baixados automaticamente da release [`payloads-S918BXXSAFZH3`](https://github.com/mrazrmx/s23-ultra-tweaks-oneui85/releases/tag/payloads-S918BXXSAFZH3) com verificação SHA-256.

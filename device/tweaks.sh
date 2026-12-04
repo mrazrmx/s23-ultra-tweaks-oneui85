@@ -35,7 +35,7 @@
 #         camerahdr hdr2023 audioeraser colortone galaxyai highlights camextras autoframe settingssearch bargein
 #         callscreen tenbit hideksu weather wideflash
 #         prowbtint zoomrocker videosoftening afcontrol aelimit slowmoaf extstorage
-#         anamorphic profps uhd60lenses dual5g nronly natroam rambler wearretry chargewatts wifi7icon nowbriefnews camlab usbncm applehotspot  (see README.md; the categories they're grouped in are in install.sh and the WebUI)
+#         anamorphic profps uhd60lenses dual5g nronly natroam rambler wearretry chargewatts wifi7icon nowbriefnews camlab usbncm applehotspot lmkfix netspeed nosecure  (see docs/GUIDE.md; the categories they're grouped in are in install.sh and the WebUI)
 #
 # Nothing here writes to a partition. Every change is a module load, an overlay, a bind mount or a
 # runtime setting, so a reboot always returns the phone to stock. The files themselves stay on storage
@@ -46,8 +46,9 @@
 # which installs Samsung Language Core as an ordinary app (undo: pm uninstall <package>), and weather,
 # which installs a 12 KB AI Core stub app and turns Samsung's live wallpaper app back on if it was off,
 # natroam, which writes a carrier config override file in the Phone app's storage (removed on undo),
-# rambler, which writes Gboard's local flag override file (the original is put back on undo), and usbncm, which sets
-# Android's global setting tether_force_usb_functions (deleted on undo).
+# rambler, which writes Gboard's local flag override file (the original is put back on undo), usbncm, which sets
+# Android's global setting tether_force_usb_functions (deleted on undo), and netspeed, which sets Settings.System
+# network_speed (put back as it was on undo).
 # dual5g is the one change inside the modem: it edits one policy file in the modem's own storage (EFS),
 # which stays across reboots and module removal until it's put back. The original is backed up before
 # the first write (state folder and Download/s23tweaks-modem-backup); un-picking dual5g, removing the
@@ -70,7 +71,7 @@ lock_alive() { lp=$(cat $APPLY_LOCK/pid 2>/dev/null); [ -n "$lp" ] && kill -0 "$
 # before the rest of the script is read.
 [ "$1" = applying ] && { if lock_alive; then echo 1; else echo 0; fi; exit 0; }
 STAYS_TILL_REBOOT="airdrop wifi7 battery india callrec vulkan audioeraser hdr2023 colortone highlights tenbit galaxyai settingssearch hideksu profps"
-TWEAK_IDS="airdrop battery features wearretry callrec india hotspot6g wifi7 display logvideo vulkan camerahdr hdr2023 audioeraser colortone galaxyai highlights camextras autoframe settingssearch bargein callscreen tenbit hideksu weather wideflash prowbtint zoomrocker videosoftening afcontrol aelimit slowmoaf extstorage anamorphic profps uhd60lenses dual5g nronly natroam rambler chargewatts wifi7icon nowbriefnews camlab usbncm applehotspot"
+TWEAK_IDS="airdrop battery features wearretry callrec india hotspot6g wifi7 display logvideo vulkan camerahdr hdr2023 audioeraser colortone galaxyai highlights camextras autoframe settingssearch bargein callscreen tenbit hideksu weather wideflash prowbtint zoomrocker videosoftening afcontrol aelimit slowmoaf extstorage anamorphic profps uhd60lenses dual5g nronly natroam rambler chargewatts wifi7icon nowbriefnews camlab usbncm applehotspot lmkfix netspeed nosecure"
 GMS_MIN=261125000                            # Play services 26.11, the first with Mosey support
 QS_PKG=com.samsung.android.app.sharelive      # Quick Share: AirDrop is its "Share with Apple devices"
 # Firmware the AirDrop/Wi-Fi 7 kernel modules are checked against (one line each, read by customize.sh).
@@ -337,15 +338,22 @@ pkg_code() {
 cf_ok() { case "$CF_OK" in 1) return 0 ;; 0) return 1 ;; esac; grep -q '</resources>' $CF 2>/dev/null; }
 ff_ok() { case "$FF_OK" in 1) return 0 ;; 0) return 1 ;; esac; grep -q '</SecFloatingFeatureSet>' $FF 2>/dev/null; }
 running() { ps -A -o ARGS | grep -q "[t]weaks.sh $1"; }
-# The recorder keeps the recent Android log (Info and up, 8 files of 4 MB) and the kernel's Wi-Fi/AirDrop
-# lines in $REC, so a report made after something went wrong already holds what happened: no timed test
-# needed. Root-only files; the report takes filtered, masked lines from them. A busy phone logs ~450 KB a
-# minute at Info; the five UI tags silenced in REC_QUIET are a quarter of that, so 32 MB keeps 1.5 h or so.
+# The recorder keeps the recent Android log (8 files of 4 MB) and the kernel's Wi-Fi/AirDrop lines in $REC, so
+# a report made after something went wrong already holds what happened: no timed test needed. Root-only files;
+# the report takes filtered, masked lines from them. It keeps Warning and up, and Info only from the tags the
+# report reads at Info (REC_KEEP: Nearby, Quick Share, Mosey and the activity events). At Info for every tag a
+# busy S918W logged ~1.9 MB a minute, mostly Play services, so 32 MB held 10-20 minutes and the phone wrote
+# ~100 MB an hour; with REC_KEEP it's ~9 times less. Tags with a colon in them (ShareLive:QuickShare) can't be
+# named in a logcat filter: their Warning lines are kept, their Info lines only by airdrop-test.
 # It starts at boot when there are saved picks, at every apply and at a report. The file $V/no-recorder turns it
 # off: nothing starts it then, and the next apply or report stops one that's running.
 REC=$V/rec
-REC_CONF="4096 7"
+REC_CONF="4096 7 keep"   # size KB, files, filter version (a change restarts the recorder and clears old files)
 REC_QUIET="View:S SurfaceFlinger:S NotifHistoryProto:S FASModelGlobal:S power_partial_wake_state:S"
+REC_KEEP="NearbySharing:I NearbyMediums:I NearbyDiscovery:I NearbyConnections:I NearbyPresence:I QuickShare:I MCFQS:I
+  mosey_server:I mosey_daemon:I am_proc_start:I am_proc_died:I am_crash:I am_anr:I am_focused:I wm_on_create_called:I
+  wm_on_resume_called:I wm_create_activity:I wm_restart_activity:I wm_resume_activity:I"
+for rk in A B C D E F G H I J K L M N O P Q R S T U V W X Y Z; do REC_KEEP="$REC_KEEP Mosey.$rk:I"; done   # the Mosey app's tags
 REC_LOCK=/dev/s23tweaks_rec.lock   # holds the running recorder's pid (see "recorder")
 rec_off() { [ -e $V/no-recorder ]; }
 # daemon_kill NAME...: end the helper daemons of those names (loop, moseyheal, recorder...), each with everything
@@ -667,7 +675,9 @@ wifi_down() {
     cmd wifi stop-softap >/dev/null 2>&1; wait_for 15 hostapd_stopped || log "hotspot did not stop"; sleep 5
     WIFI_WAS_OFF=0
   fi
-  [ -f $WIFI_SCAN_WAS ] || { settings get global wifi_scan_always_enabled > $WIFI_SCAN_WAS 2>/dev/null; sync; }
+  # read through the shell: "cmd" (settings) hands a redirected file to system_server, which can't write in /data/adb,
+  # and the file then held "cmd: Failure calling service settings: Failed transaction"
+  [ -f $WIFI_SCAN_WAS ] || { v=$(settings get global wifi_scan_always_enabled 2>/dev/null); echo "$v" > $WIFI_SCAN_WAS; sync; }
   cmd wifi set-scan-always-available disabled
   for i in 1 2 3; do cmd wifi set-wifi-enabled disabled; wait_for 10 wifi_off && sleep 4 && wifi_off && break; done
   wifi_off || { cmd wifi set-wifi-enabled enabled; scan_back; fail "Wi-Fi keeps turning itself back on"; }
@@ -941,7 +951,7 @@ apps_job() {
   elif wx_stub; then pm uninstall $WX_PKG >/dev/null 2>&1 && log "weather: not picked; AI Core stub uninstalled"; fi
   has airdrop || wr_step   # with airdrop it's gms_job's: one writer of Play services' database at a time
 }
-# net_job: the mobile network and tethering settings. nronly's and natroam's carrier files are read by the framework
+# net_job: the mobile network and tethering settings, and lmkfix's and netspeed's settings. nronly's and natroam's carrier files are read by the framework
 # and the Phone app when they start: their steps owe the restart (RST_OWED), as in turn.
 net_job() {
   if has nronly; then nronly_apply && rst_was=1   # after india/callrec (before the jobs), which rebind the carrier files
@@ -955,6 +965,11 @@ net_job() {
   elif un_off; then log "usbncm: not picked; USB tethering uses RNDIS again"; fi
   if has applehotspot; then applehotspot_apply   # a helper on a runtime property: no restart
   elif ah_off; then log "applehotspot: not picked; the hotspot drops Apple's Personal Hotspot element at its next start"; fi
+  # two plain settings that need no restart: lmkd re-reads its own, SystemUI watches network_speed
+  if has lmkfix; then lmkfix_apply
+  elif lmk_off; then log "lmkfix: not picked; lmkd's zram compression ratio is back as it was"; fi
+  if has netspeed; then netspeed_apply
+  elif ns_off; then log "netspeed: not picked; the status bar's network speed is off again"; fi
 }
 # cw_job: chargewatts' and wifi7icon's patched SystemUI (and AOD). Started after payload_apply, whose layers can go on
 # /system folders these binds are in. Whether SystemUI has to restart comes back in $R/cw.restart.
@@ -1890,7 +1905,8 @@ wideflash_unpref() {
 # /system/etc layer. An overlay hides whatever is mounted inside its folder, so layers_mount puts
 # those mounts back on top (keep_mounts), and the tweaks' own single-file binds come after it. Each step checks what the phone shows, not the mount table, so a re-apply only adds what's
 # missing.
-tlayer() { mkdir -p $T24; mounted $T24 tmpfs || mount -t tmpfs -o mode=755 s23tweaks_layers $T24; }
+# private at once, so nothing mounted under it later (sys_base's bind of /system, keep_mounts' binds) shows up in apps
+tlayer() { mkdir -p $T24; mounted $T24 tmpfs || { mount -t tmpfs -o mode=755 s23tweaks_layers $T24 && mk_private $T24; }; }
 same_size() { [ "$(stat -c %s "$1" 2>/dev/null)" = "$(stat -c %s "$2" 2>/dev/null)" ]; }
 # stage <folder under /system> <source file>: add the file to the next layer unless /system shows it. The
 # layer gets an empty placeholder; layers_mount binds the downloaded file over it (no copy in RAM).
@@ -1927,6 +1943,48 @@ keep_restore() {
   [ $n = 0 ] || log "kept $n mounts inside the new layer: $(cut -d' ' -f2- $T24/keep.ok | tr '\n' ' ')"
   rm -rf $K $T24/keep.list $T24/keep.ok
 }
+# Linux stacks at most two overlays on a path (an overlay whose lower layer is another overlay counts one more), so a
+# third apply in one boot that added files to the same folder failed ("overlay on /system/etc"). A new layer on a
+# folder that already has ours is therefore mounted as one overlay over the stock folder with every earlier layer in
+# it: lowerdir = new layer : earlier layers (newest first) : stock folder. Depth stays 1 however many applies a boot
+# has. The stock folder comes from a non-recursive bind of /system (the system mount without anything mounted inside
+# it), made private so the overlays mounted on /system/<folder> later don't propagate into it. $T24 is made private
+# before that bind (tlayer, and here for a $T24 an older version mounted), so the bind never propagates to apps' mount
+# namespaces: a bind of /system under /dev is a line root detectors look for. And $SB isn't left mounted: layers_mount
+# detaches it once the overlays are on (they keep private clones of their lower layers). Nothing unmounts or deletes
+# $T24 itself (cleanup removes only $V).
+is_shared() { awk -v p="$1" '$5 == p' /proc/self/mountinfo | tail -n 1 | grep -q ' shared:'; }
+mk_private() {   # mk_private <mount point>: 0 when the top mount there is no longer shared
+  for bb in /data/adb/ksu/bin/busybox /data/adb/magisk/busybox; do [ -x $bb ] && { $bb mount --make-private $1 2>/dev/null; break; }; done
+  is_shared $1 && mount -o private $1 2>/dev/null
+  ! is_shared $1
+}
+sys_base() {   # sys_base: $T24/sysbase is the stock /system, or 1
+  SB=$T24/sysbase
+  if ! grep -qF " $SB " /proc/self/mountinfo; then
+    mk_private $T24 || return 1   # shared: the bind would be copied into every app's namespace
+    mkdir -p $SB && mount -o bind /system $SB 2>/dev/null || { rmdir $SB 2>/dev/null; return 1; }
+    mk_private $SB
+  fi
+  # still shared (no tool could change it): a later overlay would show up inside it, so don't use it
+  if is_shared $SB; then umount $SB 2>/dev/null; return 1; fi
+  return 0
+}
+# layer_stack <folder>: our layers mounted on /system/<folder> so far, newest first, joined with ":" (never $T24/sysbase,
+# the stock folder an earlier flat layer already lists last; overlayfs refuses the same lower layer twice); nothing (and 1)
+# when it has none, or when anything else is mounted on it (another module's overlay must stay underneath, so the
+# layer then goes on top of what is there, as before)
+layer_stack() {
+  awk -v p=/system/$1 -v t=$T24/ '$5 == p {
+      for (i = 7; i <= NF && $i != "-"; i++) ;
+      if ($(i + 1) != "overlay" || $(i + 2) !~ /^s23tweaks_/) { bad = 1; next }
+      opt[++n] = $(i + 3) }
+    END { if (bad || !n) exit 1
+      for (j = n; j >= 1; j--) { k = split(opt[j], o, ",")
+        for (m = 1; m <= k; m++) if (substr(o[m], 1, 9) == "lowerdir=") { c = split(substr(o[m], 10), L, ":")
+          for (q = 1; q <= c; q++) if (index(L[q], t) == 1 && index(L[q], t "sysbase/") != 1 && !seen[L[q]]++) out = out (out == "" ? "" : ":") L[q] } }
+      if (out == "") exit 1; print out }' /proc/self/mountinfo
+}
 layers_mount() {
   [ -d $T24/new ] || return 1
   owe "files added to /system"
@@ -1938,12 +1996,19 @@ layers_mount() {
   chcon -R u:object_r:system_file:s0 $LD; [ -d $LD/lib64 ] && chcon -R u:object_r:system_lib_file:s0 $LD/lib64
   for d in $LD/*; do d=${d##*/}
     [ -d /system/$d ] || fail "no /system/$d"
+    low=$LD/$d:/system/$d; flat=""
+    if prev=$(layer_stack $d) && sys_base && [ -d $SB/$d ]; then low=$LD/$d:$prev:$SB/$d; flat=" (one overlay: stock + $(echo "$prev" | tr ':' '\n' | grep -c .) earlier)"; fi
     keep_mounts /system/$d
-    mount -t overlay s23tweaks_$d$n -o ro,lowerdir=$LD/$d:/system/$d /system/$d ||
+    mount -t overlay s23tweaks_$d$n -o ro,lowerdir=$low /system/$d ||
       { keep_restore; fail "overlay on /system/$d (if tweaks were already added since the last reboot, reboot and apply again)"; }
     keep_restore
-    log "layer on /system/$d: $(cd $LD/$d && find . -type f | sed 's|^\./||' | tr '\n' ' ')"
+    log "layer on /system/$d$flat: $(cd $LD/$d && find . -type f | sed 's|^\./||' | tr '\n' ' ')"
   done
+  # Overlayfs takes its own private clone of every lower layer when it mounts, so the bind of /system is no longer
+  # needed once the overlays are on: detach it before the framework restart. Zygote has its own mount namespace,
+  # copied from init's when it starts, and every app gets a copy of zygote's: a bind still there at the restart would
+  # show up in every app started after it (private only stops later mounts from propagating). sys_base makes it again.
+  [ -n "${SB:-}" ] && grep -qF " $SB " /proc/self/mountinfo && umount -l $SB 2>/dev/null
   [ -f $LD.binds ] && while read src dst; do
     case "$dst" in /system/lib64/*) ty=system_lib_file ;; *) ty=system_file ;; esac
     pbind "$src" "$dst" $ty
@@ -3387,7 +3452,7 @@ un_ifname() {   # the NCM interface must be called ncm<N> (Tethering's regex); 0
 usbncm_apply() {
   un_ifname || { log "usbncm: skipped: the NCM interface is $(cat $UN_FN/ifname 2>/dev/null) and can't be renamed to ncm0 while it's in use; unplug the cable and apply again, or reboot"; return 1; }
   [ "$(settings get global $UN_KEY 2>/dev/null)" = 1 ] && [ "$(un_tether)" = NCM ] && { log "usbncm: on (USB tethering uses NCM)"; un_rename; return 0; }
-  [ -f $UN_UNDO ] || { mkdir -p $V/undo; settings get global $UN_KEY > $UN_UNDO 2>/dev/null; }
+  [ -f $UN_UNDO ] || { mkdir -p $V/undo; v=$(settings get global $UN_KEY 2>/dev/null); echo "$v" > $UN_UNDO; }   # through the shell (see wifi_down)
   dumpsys tethering 2>/dev/null | grep -q '^ *rndis[0-9]* - TetheredState' && un_was=1 || un_was=0
   settings put global $UN_KEY 1
   un_i=0; until [ "$(un_tether)" = NCM ] || [ $un_i -ge 10 ]; do un_i=$((un_i+1)); sleep 0.5; done   # the observer runs on Tethering's thread
@@ -3402,6 +3467,7 @@ un_off() {   # put the setting back as it was; 0 if it changed
   c=1
   if [ -f $UN_UNDO ]; then
     v=$(cat $UN_UNDO); rm -f $UN_UNDO
+    case "$v" in *[!0-9]*) v=null ;; esac   # not a number: unset (older versions saved an error message here)
     if [ "$v" = null ] || [ -z "$v" ]; then
       [ "$(settings get global $UN_KEY 2>/dev/null)" = null ] || { settings delete global $UN_KEY >/dev/null 2>&1; c=0; }
     elif [ "$(settings get global $UN_KEY 2>/dev/null)" != "$v" ]; then settings put global $UN_KEY "$v"; c=0; fi
@@ -3410,6 +3476,92 @@ un_off() {   # put the setting back as it was; 0 if it changed
   [ "$(cat $UN_FN/ifname 2>/dev/null)" = 'ncm%d' ] && echo 'usb%d' > $UN_FN/ifname 2>/dev/null
   un_unname   # cosmetic: doesn't count as a change
   return $c
+}
+
+# ---------- nosecure: screenshots everywhere ----------
+# Screenshots, screen recording and Circle to Search in apps that block them (FLAG_SECURE). Android's own developer
+# switch, nothing patched: WindowState.isSecureLocked() returns false first thing while
+# WindowManagerService.mDisableSecureWindows is set, so no window gets a secure surface (FLAG_SECURE, and the
+# Knox/admin capture policies checked after it). The window manager copies the secure setting disable_secure_windows
+# into that field when the setting changes, but only if ro.debuggable is 1 at that moment
+# (SettingsObserver.updateDisableSecureWindows reads it each time). So: ro.debuggable 1 for about a second, flip the
+# setting, wait until dumpsys shows the field on, put ro.debuggable back, and set the setting back to 0 (ignored now
+# that ro.debuggable is 0 again, so the field stays on and the settings database stays stock). It lasts until
+# system_server restarts; the apply sets it again after its own framework restart, and the boot apply at every boot.
+nsec_on() { dumpsys window windows 2>/dev/null | grep -q 'mDisableSecureWindows=true'; }
+nsec_known() { dumpsys window windows 2>/dev/null | grep -q 'mDisableSecureWindows='; }
+nsec_set() {   # nsec_set 1|0: turn the window manager's field on or off
+  RP=/data/adb/ksu/bin/resetprop; [ -x $RP ] || { log "nosecure: KernelSU resetprop not found; skipped"; return 1; }
+  nsec_dbg=$(getprop ro.debuggable); [ -n "$nsec_dbg" ] || nsec_dbg=0
+  $RP ro.debuggable 1 || { log "nosecure: couldn't set ro.debuggable; skipped"; return 1; }
+  settings put secure disable_secure_windows $((1 - $1)); settings put secure disable_secure_windows $1   # a change, so the observer runs
+  n=15; while [ $n -gt 0 ]; do if [ $1 = 1 ]; then nsec_on && break; else nsec_on || break; fi; sleep 0.2; n=$((n - 1)); done
+  $RP ro.debuggable $nsec_dbg
+  settings delete secure disable_secure_windows >/dev/null 2>&1   # it was unset; the field keeps its value
+  [ $n -gt 0 ]
+}
+nosecure_apply() {
+  nsec_on && { log "nosecure: on (apps can't block screenshots)"; return 0; }
+  if nsec_set 1; then log "nosecure: on; apps can no longer block screenshots, screen recording or Circle to Search (until a reboot; set again at boot)"
+  else log "nosecure: the window manager didn't take the switch; apps can still block screenshots"; return 1; fi
+}
+
+# ---------- lmkfix: fewer background apps killed ----------
+# Samsung's lmkd (One UI 7 and later) kills cached apps when a memory watermark is breached and swap is "low". The
+# low line comes from RAM Plus (sys.lmk.slmk_16up_swap_used_threshold_kb: 90% of RAM Plus in use, so 40-46% of swap
+# still free), and it takes free swap as the smaller of SwapFree and the reclaimable RAM x swap_compression_ratio,
+# which is 1 unless set. zram holds about 3 times the RAM it uses (2.3 GB in 0.73 GB on an S918W), so at ratio 1 a
+# phone with 8 GB of swap free counts as low on swap nearly all the time, and lmkd killed cached apps every few
+# seconds ("low watermark is breached and swap is low (8036604kB < 4823444kB)": 809 kills in a day, up to 113 an hour). The ratio
+# is lmkd's own setting. Set through device_config (lmkd_native) it doesn't last: Google's config sync replaces a
+# server namespace whole, so on the next sync (one ran a minute after a framework restart on an S918W) the key is
+# deleted and lmkd goes back to 1. So this sets lmkd's fallback, ro.lmk.swap_compression_ratio (resetprop), which it
+# reads when persist.device_config.lmkd_native.swap_compression_ratio is unset or empty and which no sync touches.
+# It lasts until a reboot (the boot apply sets it again). lmkd re-reads its settings on lmkd.reinit, so nothing
+# restarts. The value the property had is kept in $LMK_UNDO and put back on undo.
+LMK_RO=ro.lmk.swap_compression_ratio; LMK_DC=persist.device_config.lmkd_native.swap_compression_ratio; LMK_VAL=3
+LMK_UNDO=$V/undo/lmkfix
+lmk_eff() {   # the ratio lmkd uses: the device_config value if it's a number, else the ro.lmk one, else 1
+  v=$(getprop $LMK_DC); case "$v" in ''|*[!0-9]*) v=$(getprop $LMK_RO) ;; esac
+  case "$v" in ''|*[!0-9]*) v=1 ;; esac; echo $v
+}
+lmk_on() { [ "$(lmk_eff)" = $LMK_VAL ]; }
+lmkfix_apply() {
+  lmk_on && { log "lmkfix: on (lmkd counts zram at ${LMK_VAL}x)"; return 0; }
+  RP=/data/adb/ksu/bin/resetprop; [ -x $RP ] || { log "lmkfix: KernelSU resetprop not found; skipped"; return 1; }
+  mkdir -p $V/undo; [ -f $LMK_UNDO ] || { v=$(getprop $LMK_RO); echo "$v" > $LMK_UNDO; }
+  $RP $LMK_RO $LMK_VAL; setprop lmkd.reinit 1
+  lmk_on || { log "lmkfix: set $LMK_RO=$LMK_VAL, but lmkd uses $(lmk_eff): a config push set $LMK_DC=$(getprop $LMK_DC), which comes first"; return 1; }
+  log "lmkfix: on; lmkd counts zram at ${LMK_VAL}x and kills fewer background apps"
+}
+lmk_off() {   # put the property back as it was; 0 if it changed
+  [ -f $LMK_UNDO ] || return 1   # only what an apply set
+  v=$(cat $LMK_UNDO 2>/dev/null); rm -f $LMK_UNDO; RP=/data/adb/ksu/bin/resetprop
+  case "$v" in ''|*[!0-9]*) $RP -d $LMK_RO >/dev/null 2>&1 ;; *) $RP $LMK_RO "$v" ;; esac   # unset, or not a number
+  setprop lmkd.reinit 1; return 0
+}
+
+# ---------- netspeed: network speed in the status bar ----------
+# SystemUI has Samsung's network speed meter (NetspeedView). NetspeedViewController shows it while the screen is on
+# and Settings.System network_speed is 1 (SettingsHelper.isShowNetworkSpeedInStatusBar) or Good Lock QuickStar's
+# quickstar_indicator_show_netspeed is. Settings offers the switch (Notifications > Advanced settings > Network speed)
+# only where SUPPORT_NETWORK_SPEED is set, which it isn't on most S23 firmware, so this sets the setting. SystemUI
+# watches it: no restart. The value it had is kept in $NS_UNDO and put back on undo.
+NS_KEY=network_speed; NS_UNDO=$V/undo/netspeed
+ns_on() { [ "$(settings get system $NS_KEY 2>/dev/null)" = 1 ]; }
+netspeed_apply() {
+  ns_on && { log "netspeed: on"; return 0; }
+  mkdir -p $V/undo; [ -f $NS_UNDO ] || { v=$(settings get system $NS_KEY 2>/dev/null); echo "$v" > $NS_UNDO; }   # through the shell, as lmkfix
+  settings put system $NS_KEY 1 >/dev/null 2>&1
+  ns_on || { log "netspeed: couldn't set $NS_KEY"; return 1; }
+  log "netspeed: on; the status bar shows the network speed"
+}
+ns_off() {   # put the setting back as it was; 0 if it changed
+  [ -f $NS_UNDO ] || return 1   # only what an apply set
+  v=$(cat $NS_UNDO 2>/dev/null); rm -f $NS_UNDO
+  case "$v" in ''|null|*[!0-9]*) settings delete system $NS_KEY >/dev/null 2>&1 ;;
+    *) settings put system $NS_KEY "$v" >/dev/null 2>&1 ;; esac
+  return 0
 }
 
 # Samsung's Mobile Hotspot offers 6 GHz only when SemWifiApServiceImpl.supportWifiAp6GBasedOnCountry() says
@@ -4250,6 +4402,11 @@ why_not() {
       grep -qs 'sys.usb.config=ncm' /vendor/etc/init/hw/*.rc /vendor/etc/init/*.rc ||
         { echo "this firmware's USB init scripts don't set up an NCM gadget (sys.usb.config=ncm)"; return; }
       [ -n "$(un_tether)" ] || echo "this phone's Tethering module can't do USB tethering over NCM (no tether_force_usb_functions)" ;;
+    nosecure)
+      [ -x /data/adb/ksu/bin/resetprop ] || { echo "needs KernelSU's resetprop"; return; }
+      nsec_known || echo "this firmware's window manager has no disable_secure_windows switch" ;;
+    lmkfix) grep -qs ro.lmk.swap_compression_ratio /system/bin/lmkd || echo "this phone's lmkd has no swap_compression_ratio setting"
+            [ -x /data/adb/ksu/bin/resetprop ] || echo "needs KernelSU's resetprop" ;;
     callscreen)
       [ "${lcv:-0}" -ge 400000000 ] 2>/dev/null || cs_room ||
         echo "needs about 7 GB free on the phone for its 3.1 GB download" ;;
@@ -4355,6 +4512,9 @@ is_on() {
     natroam) natroam_on ;;
     rambler) rambler_on ;;
     usbncm) un_on ;;
+    lmkfix) lmk_on ;;
+    nosecure) nsec_on ;;
+    netspeed) ns_on ;;
     *) return 1 ;;
   esac
 }
@@ -4619,6 +4779,8 @@ $CF_PROFPS"
     elif hidemnt_running; then hidemnt_stop; log "hideksu: app mount-hiding stopped (not picked)"; fi
   fi
   has hotspot6g && hotspot6g_post   # only after the override (hotspot6g_pre): it loads with the restart
+  if has nosecure; then nosecure_apply   # after the framework restart, which clears it
+  elif nsec_on; then nsec_set 0 && log "nosecure: not picked; apps can block screenshots again"; fi
   # A patched SystemUI that keeps crashing must not stay bound, or be bound again at every boot: it counts as
   # live once SystemUI has kept one pid for 10 s.
   cw_settle
@@ -4711,16 +4873,22 @@ recorder)
   echo $$ > $REC_LOCK/pid; sleep 1; [ "$(cat $REC_LOCK/pid 2>/dev/null)" = $$ ] || exit 0
   # logcat rotates its own files (-r KB, -n count). It's restarted if it ever ends; -T 1 then starts at
   # the newest line instead of copying the whole buffer in again.
-  mkdir -p $REC; chmod 700 $REC; t=""; echo "$REC_CONF" > $REC/conf; set -- $REC_CONF
-  ( while true; do logcat -b main,system,events,crash -v threadtime $t -f $REC/log -r $1 -n $2 '*:I' $REC_QUIET 2>/dev/null; t="-T 1"; sleep 10; done ) &
+  # Files from another filter or size are dropped, so the report never mixes them in.
+  mkdir -p $REC; chmod 700 $REC; t=""
+  [ "$(cat $REC/conf 2>/dev/null)" = "$REC_CONF" ] || rm -f $REC/log $REC/log.*
+  echo "$REC_CONF" > $REC/conf; set -- $REC_CONF
+  ( while true; do logcat -b main,system,events,crash -v threadtime $t -f $REC/log -r $1 -n $2 '*:W' $REC_KEEP $REC_QUIET 2>/dev/null; t="-T 1"; sleep 10; done ) &
   # kfollow waits for new kernel lines (no polling); only Wi-Fi/AirDrop ones are kept, trimmed to ~1 MB.
   # The time in front of a line is read once a second at most (rs: the uptime second it was read in; reading the
   # uptime starts no program), where every line used to start a date of its own.
   kf_pick
   while true; do
     kf_t=$(cut -d. -f1 /proc/uptime)
-    kfollow | grep --line-buffered -iE 'wonder|awdl|llw|wlan|cnss|firmware|mosey' |
-      grep --line-buffered -vE 'Runtime (suspend|resume)|PCI link|MHI state' | {
+    # One awk picks the lines (it was two greps). Left out: the Wi-Fi chip's power-state chatter, which on the S918W was
+    # most of what matched (PCIe DRV suspend, wake-up reasons, stay awake/relax), and says nothing about AirDrop.
+    kfollow | awk 'tolower($0) ~ /wonder|awdl|llw|wlan|cnss|firmware|mosey/ &&
+        !/Runtime (suspend|resume)|PCI link|MHI state|PCIe DRV suspend|WLAN triggered wakeup|PM (stay awake|relax)|Get IRQ number|irq_count/ {
+        print; fflush() }' | {
         n=0; rs=""; while IFS= read -r l; do
           read -r ru rx < /proc/uptime; ru=${ru%.*}
           [ "$ru" = "$rs" ] || { rs=$ru; rd=$(date '+%m-%d %H:%M:%S'); }
@@ -4866,6 +5034,9 @@ status)
   echo "rambler:  $(rambler_on && echo "on (Gboard flag overrides)" || echo off)"
   echo "apple ph: $(ah_on && echo on || echo off) (hotspot $(ah_live && echo sends || echo "doesn't send") the element; $AH_PROP $(/data/adb/ksu/bin/resetprop $AH_PROP 2>/dev/null | grep . || echo unset))"
   echo "usbncm:   $(un_on && echo on || echo off) ($UN_KEY $(settings get global $UN_KEY 2>/dev/null), Tethering $(un_tether | grep . || echo "?"), NCM interface $(cat $UN_FN/ifname 2>/dev/null | grep . || echo none), USB name \"$(cat /config/usb_gadget/g1/strings/0x409/product 2>/dev/null)\")"
+  echo "nosecure: $(nsec_on && echo "on (apps can't block screenshots)" || echo off)"
+  echo "lmkfix:   $(lmk_on && echo on || echo off) (lmkd swap_compression_ratio $(lmk_eff), swap low line $(getprop sys.lmk.slmk_16up_swap_used_threshold_kb | grep . || echo "?") kB used)"
+  echo "netspeed: $(ns_on && echo on || echo off) ($NS_KEY $(settings get system $NS_KEY 2>/dev/null))"
   echo "dual5g:   $([ -f $D5G/applied ] && echo "on (modem msim_plmns:$(cat $D5G/applied))" || echo off)$([ -f $D5G/stock/global_defines.xml ] && echo "; original backed up in $D5G/stock")"
   ;;
 cleanup)
@@ -4909,6 +5080,8 @@ cleanup)
   nh_off && say "highlights: notification intelligence settings back to stock"
   rambler_off && say "rambler: Gboard's flag overrides restored"
   un_off && say "usbncm: USB tethering uses RNDIS again"
+  lmk_off && say "lmkfix: lmkd's zram compression ratio is back as it was"
+  ns_off && say "netspeed: the status bar's network speed is off again"
   natroam_off && say "natroam: carrier config overrides removed (national roaming shows again after the next reboot)"
   scan_left && say "Wi-Fi scanning setting restored"   # left off by a driver swap the phone went down in
   # The helpers that work from the folder deleted below: mosey_server's loop (it failed to start it once a second,
@@ -5063,7 +5236,7 @@ report)
       / AndroidRuntime: FATAL EXCEPTION/ { b++; pid[b] = $3; n[b] = 0 }
       b && $3 == pid[b] && $6 ~ /^AndroidRuntime/ { if (n[b]++ < 40) t[b] = t[b] $0 "\n" }
       END { for (i = (b > 3 ? b - 2 : 1); i <= b; i++) printf "%s\n", t[i] }' | cut -c1-300
-    sec "recorded log (the module's recorder keeps the last hour or more; names in quotes masked)"
+    sec "recorded log (the module's recorder keeps hours of warnings and AirDrop/Quick Share lines; names in quotes masked)"
     if [ -z "$(rec_files)" ]; then
       if rec_off; then echo "nothing recorded: the recorder is turned off ($V/no-recorder)"
       else echo "nothing recorded yet: the recorder starts at boot and at every apply (started now; the next report will have it)"; fi
