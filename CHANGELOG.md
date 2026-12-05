@@ -2,6 +2,23 @@
 
 Este histórico registra exclusivamente as versões deste port para **One UI 8.5 / Android 16 (`SM-S918B`, `S918BXXSAFZH3`, kernel `5.15.189`)**. A numeração de versão acompanha o projeto original [`dtechterminal/s23-ultra-tweaks`](https://github.com/dtechterminal/s23-ultra-tweaks) para referência direta.
 
+## v1.8.22
+
+- **`hideksu` on S918BXXSAGZK4** (SM-S918B, the AGZK4 update; #85). CI fetched the firmware from Samsung (its stock `services.jar` is byte for byte the one the reporter attached) and patched it with the same recipe as the other builds (`hideksu-80e4e864-3.tar.gz`). Tested on an S918B on AGZK4: the patched jar loads, the phone stays up after the apply, and banking apps (Air Bank among them) no longer find root.
+
+## v1.8.21
+
+- **SM-S918U1 (S918U1UEU8GZIF): `colortone`, the `highlights` Settings page and `profps`' 24 fps and 10x** (#88, from @supermegadude). `SETTINGS_EAD` and `SETTINGS_NH` get the S918U1's rows, with its `SecSettings.apk` patches made by `tools/eadpatch.py` and `tools/nhpatch.py --ead`; `colortone` and `highlights` (each alone and both together) were tested on an S918U1. `profps`: the S918U1's Samsung Camera 17.0.00.43 (MD5 `44a93141af7fe2d48c10bf424eb9801f`) takes the S918B patch, as the two APKs are the same at every byte it changes; tested on an S918U1 (24 fps, the Pro video rates, the 10× at UHD 25). `hideksu`: `install.sh` also accepts the S918U1's `-2` patched `services.jar` (`db2a7e5f53df80f357ede496f7af95c3`) while it is still bound during an update. Charging watts and the Wi-Fi 7 icon: a payload recipe for the S918U1 (`payloads/chargewatts-S918U1.sh`) and its two inputs; the `CW_ROWS` rows, `CW_MD5` and the `PAYLOADS` line follow once CI has built it.
+- **`nowbriefnews` no longer reports News as on when Now Brief can't show it** (#96). Now Brief 7.4 and later (a Galaxy Store update over the 7.3 build `galaxyai` binds) show the News card only when the phone's Galaxy AI version is 20271 or higher (`SUPPORT_TABOOLA_NEWS_CARD`), and the S23 reports 20263; raising it for the whole phone isn't safe (a tester's phone crashed and rebooted). The apply now says so and names the untested way back (uninstall Now Brief's updates), the tweak counts as not on, and the status line shows the Now Brief version.
+- **The bug report shows what Quick Share's name comes from** (#44): the overlays Android applies to it and the region values it checks (sales code, country, locale). Quick Share calls itself *S Share* on some phones after an apply; that's its China name (its `*_chn` strings), chosen when it takes the phone for a Chinese one.
+
+## v1.8.22
+
+Atualização sincronizada com `v1.8.21` e `v1.8.22` do upstream, mantendo 100% de compatibilidade com os payloads de `payloads-S918BXXSAFZH3`, a WebUI compacta e o `audioeraser` corrigido para One UI 8.5:
+
+- **`nowbriefnews`:** passa a detectar quando o Now Brief 7.4+ não consegue exibir o card de Notícias (`SUPPORT_TABOOLA_NEWS_CARD`) e informa no log/status em vez de reportar como ativo.
+- **Relatório de bugs (`report`):** inclui os overlays e propriedades de região lidos pelo Quick Share (ajuda a diagnosticar casos em que o Quick Share aparece como *S Share*).
+
 ## v1.8.20
 
 - **Fix: a third apply in one boot that added files to the same folder failed** with *FAILED: overlay on /system/etc (… reboot and apply again)*. Each apply that adds files mounts a new overlay on the folder, stacked on the last one, and Linux allows two; seen on an S918U1 when My FanCam was picked after Audio Eraser and colortone had each added files to /system/etc in the same boot. A new layer on a folder that already has the module's is now one overlay over the stock folder with every earlier layer in it (the stock folder from a private, non-recursive bind of /system), so the depth stays 1. When another module has an overlay on the folder, or the bind can't be made private, it stacks as before. Tested on the S918W (S918WVLU8GZIF), one boot: the boot apply, then + audioeraser, + colortone and a fourth test file each added files to /system/etc; each went on as one overlay over the stock folder ("stock + 1/2/3 earlier"), with no FAILED and every pick on. Before the fix the third failed on the same phone.

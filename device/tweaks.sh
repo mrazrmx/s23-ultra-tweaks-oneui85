@@ -130,6 +130,7 @@ logvideo logvideo-luts.tar.gz ed688855d75d9ff964a2f9f904cb7189b6adb897940fb61fe3
 hideksu:30d17f5d60b0d42585b97a94412f6e12 hideksu-S918WVLU8GZIF-3.tar.gz f94a5d36888ef9e6d48b79edfab9de494610579c894ceafb3c99497f3bb3add1
 hideksu:7dc62286f9f0675f84459943cdc397b6 hideksu-7dc62286-3.tar.gz c8ce76c034193be6688edfcbf2a84dbb526a6117101f3921b6d386eac522c62f
 hideksu:c438dd27a76486855d01e74379e13b5d hideksu-c438dd27-3.tar.gz 8613b381d3ce99ed7b7bf3c2ea17522e12e211ebecf4770800db4de95f35b48b
+hideksu:80e4e864af2fb04dc0290a00d639821d hideksu-80e4e864-3.tar.gz 8a4e365663cf2afe2baab7dab87911df01e6dd8b8bb007996c770f05550cf4c7
 hideksu:ed158a94f710c408dbc25643c776bcab hideksu-ed158a94-3.tar.gz 4478f367788265088f81cd2bfe133ad03abb2eeeaa699191a2794072ff23c568
 camerahdr camerahdr-S918WVLU8GZIF.tar.gz ed4d9be902918d1d014b91d3fd53cec42512f58744a398ec4e0888be04116bcc
 hdr2023 hdr2023-S918WVLU8GZIF.tar.gz 0f31937af2f04e2edcf1a2319298dfb97e3493aea558be6f3e0070fdb9b37eba
@@ -147,6 +148,7 @@ SETTINGS=/system/priv-app/SecSettings/SecSettings.apk
 # (tools/eadpatch.py makes the patch and prints both for another firmware's APK)
 SETTINGS_EAD="S918WVLU8GZIF 5b8afa24f17e090d57380b8ebbd3dcee f499f2e574a47eca0414f470e1ae20e8
 S918BXXUAGZIF 5b20b1a68f94d01bba5a776e15ffdc30 de6d142d238849198810dfe70fada8dd
+S918U1UEU8GZIF 63b554730654baa0be881306172034bd 59801a6159d3a99d677de04d1c299ee6
 S918BXXSAFZH3 83bb5065bc870cf11a4593e9a7140312 51288fb7de86d294b2e6b1b992ffc405"
 ead_row() { echo "$SETTINGS_EAD" | awk -v b="${PDA:-$(getprop ro.build.PDA)}" '$1 == b'; }
 ead_builds() { echo "$SETTINGS_EAD" | awk '{print $1}' | tr '\n' ' ' | sed 's/ $//; s/ / or /g'; }
@@ -159,6 +161,7 @@ ead_builds() { echo "$SETTINGS_EAD" | awk '{print $1}' | tr '\n' ' ' | sed 's/ $
 # firmware, stock md5, md5 with files/SecSettings-nh-<firmware>.patch, md5 with the colortone patch,
 # md5 with both (tools/nhpatch.py makes them)
 SETTINGS_NH="S918BXXUAGZIF 5b20b1a68f94d01bba5a776e15ffdc30 9d87d879ce01bd65c98cd7dfcf1063ab de6d142d238849198810dfe70fada8dd 854ca78b2a6c9cd2020d1326a0c5a13a
+S918U1UEU8GZIF 63b554730654baa0be881306172034bd d7831402f307b1edafcbf8eb2f92fd49 59801a6159d3a99d677de04d1c299ee6 95a0c103f5f49eb30b547885b1b0da16
 S918BXXSAFZH3 83bb5065bc870cf11a4593e9a7140312 b1a991f509d14e20473e918fcd1c2530 51288fb7de86d294b2e6b1b992ffc405 5c48d2dd964d2d179b88d189423effa8"
 nh_row() { echo "$SETTINGS_NH" | awk -v b="${PDA:-$(getprop ro.build.PDA)}" '$1 == b'; }
 nh_builds() { echo "$SETTINGS_NH" | awk '{print $1}' | tr '\n' ' ' | sed 's/ $//; s/ / or /g'; }
@@ -168,6 +171,7 @@ CAM_APK=/system/priv-app/SamsungCamera/SamsungCamera.apk
 # works; tools/cam24patch.py makes the patch and prints both md5s for another APK.
 CAMERA_24FPS="174e38e111f53c92eea54fd8b9a8c1c6 b22942b22ec14896bc02277d319b7623 SamsungCamera-24fps-S918BXXUAGZIF.patch S918BXXUAGZIF
 e7c89df10d6607ea1ddeedceee961903 650dc854741a92f54be455fc19cd4c89 SamsungCamera-24fps-17.0.00.43.patch S918WVLU8GZIF
+44a93141af7fe2d48c10bf424eb9801f abbbd0edd129cbd6a02e9f12a32dee31 SamsungCamera-24fps-S918BXXUAGZIF.patch S918U1UEU8GZIF
 bd9ada2f964a3c4cface4f833c8ca8a3 e9199a00df0aaedb6ffaa8fdf5291e91 SamsungCamera-24fps-S918BXXSAFZH3.patch S918BXXSAFZH3"
 # the row for the Camera APK in place now (stock, or our patched copy bound over it)
 cam24_row() { m=$(md5 $CAM_APK); echo "$CAMERA_24FPS" | awk -v m="$m" '$1 == m || $2 == m'; }
@@ -2712,6 +2716,16 @@ pkg_state() { dumpsys package $1 2>/dev/null | grep -m1 -E '^ +User 0: .*enabled
 pkg_sig() { dumpsys package $1 2>/dev/null | grep -m1 -oE 'signatures:\[[0-9a-f][0-9a-f, ]*\]' | head -n 1; }   # not "past signatures:[]"
 sn_ver() { dumpsys package $SN_PKG 2>/dev/null | grep -m1 -oE 'versionName=[^ ]+' | cut -d= -f2; }
 sn_ok() { pkg_has $SN_PKG && case "$(pkg_state $SN_PKG)" in 2|3) false ;; *) true ;; esac; }   # 0/1/4 pass Now Brief's check
+# Now Brief 7.4 and later (a Galaxy Store update over the 7.3 build galaxyai binds) shows News only when the phone's
+# Galaxy AI version is 20271 or higher (Rune.SUPPORT_TABOOLA_NEWS_CARD; #96). The S23 reports 20263, and raising it
+# for the whole phone isn't safe, so on 7.4+ the card can't show: say so instead of reporting News as on.
+nb_ver() { dumpsys package $NB_PKG 2>/dev/null | grep -m1 -oE 'versionName=[^ ]+' | cut -d= -f2; }   # the one that runs
+nb_gated() {
+  nb_v=$(nb_ver); nb_maj=${nb_v%%.*}; nb_min=0
+  case "$nb_v" in *.*) nb_min=${nb_v#*.}; nb_min=${nb_min%%.*} ;; esac
+  case "$nb_maj" in ''|*[!0-9]*) return 1 ;; esac; case "$nb_min" in ''|*[!0-9]*) return 1 ;; esac
+  [ $nb_maj -gt 7 ] || { [ $nb_maj = 7 ] && [ $nb_min -ge 4 ]; }
+}
 nowbriefnews_apply() {   # after the framework restart, so the package manager is settled
   if pm path $SN_PKG >/dev/null 2>&1; then
     case "$(pkg_state $SN_PKG)" in 2|3) pm enable --user 0 $SN_PKG >/dev/null 2>&1 && log "nowbriefnews: Samsung News was turned off; turned it back on" ;; esac
@@ -2733,6 +2747,10 @@ nowbriefnews_apply() {   # after the framework restart, so the package manager i
       pm uninstall $SN_PKG >/dev/null 2>&1; log "nowbriefnews: the download isn't signed like Now Brief (Samsung); uninstalled it"; return 1
     fi
     mkdir -p $V/undo; touch $V/undo/samsungnews
+  fi
+  if nb_gated; then
+    log "nowbriefnews: Samsung News $(sn_ver) is installed, but Now Brief $(nb_ver) shows News only on phones with Galaxy AI version 20271 (Now Brief 7.4 and later), and the S23 has 20263, so the card won't show. Untested way back: Settings > Apps > Now Brief > Uninstall updates (galaxyai's 7.3 build shows News)"
+    return 1
   fi
   case "$(pkg_state $NB_PKG)" in
     2|3) log "nowbriefnews: Samsung News $(sn_ver) is installed, but Now Brief itself is turned off (Settings > Apps > Now Brief > Turn on)" ;;
@@ -3684,6 +3702,7 @@ KSUJAR=/system/framework/services.jar
 HIDEKSU_JARS="30d17f5d60b0d42585b97a94412f6e12 fb5a27141c0ed605264460c5aba0cd53 SM-S918W S918WVLU8GZIF (XAC)
 7dc62286f9f0675f84459943cdc397b6 8f6160871ad23edf01b823d939a61884 SM-S918B (INS)
 c438dd27a76486855d01e74379e13b5d 163e0c3bcae291cd4ad08df1e5ec2fb5 SM-S918U1
+80e4e864af2fb04dc0290a00d639821d 72c99ea2a9a640c9f8a31a710fd7a40a SM-S918B S918BXXSAGZK4
 ed158a94f710c408dbc25643c776bcab 1ecb26be1b4dc4b2eaf4b76add3cc277 SM-S918B S918BXXSAFZH3 (ZTO)"
 # services.jar is bound from our tmpfs (hideksu_apply's, or a test build put there by hand)
 hks_ours() { grep -F " $KSUJAR " /proc/self/mountinfo 2>/dev/null | grep -q " - tmpfs s23tweaks_svc "; }
@@ -4494,7 +4513,7 @@ is_on() {
     weather) grep -q "<SEC_FLOATING_FEATURE_$WX_KEY>[^<]*GENWEATHER" $FF 2>/dev/null && pkg_has $WX_PKG && ! wx_live_off ;;
     settingssearch) bound /system/$SSI/SecSettingsIntelligence.apk ;;
     callscreen) [ "$(lc_installed)" -ge 400000000 ] 2>/dev/null ;;
-    nowbriefnews) sn_ok ;;
+    nowbriefnews) sn_ok && ! nb_gated ;;
     vulkan) [ "$(getprop debug.hwui.renderer)" = skiavk ] ;;
     camerahdr) grep -q 'mfhdr.arcsoft.v4' $FF 2>/dev/null && [ -f /system/lib64/liblow_light_hdr.arcsoft.so ] ;;
     audioeraser) [ -f /system/etc/fastScanner.tflite ] ;;
@@ -4998,7 +5017,7 @@ status)
   echo "wearretry: $(wr_live && echo "on (OFF retry strategy honoured)" || echo off)"
   echo "weather:  flag $(grep -q "<SEC_FLOATING_FEATURE_$WX_KEY>[^<]*GENWEATHER" $FF && echo on || echo off), AI Core $(wx_stub && echo "stub $(wx_code)" || { wx_real && echo "Samsung $(dumpsys package $WX_PKG 2>/dev/null | grep -m1 -oE 'versionName=[^ ]+' | cut -d= -f2) at $(pm path $WX_PKG 2>/dev/null | head -1 | cut -d: -f2)" || echo none; }), live wallpaper app $(wx_live_off && echo disabled || echo enabled)"
   echo "settingssearch: $(bound /system/$SSI/SecSettingsIntelligence.apk && echo S24 || echo stock)"
-  echo "nowbriefnews: Samsung News $(pkg_has $SN_PKG && { sn_ver; sn_ok || echo " (turned off)"; } | tr -d '\n' || echo "not installed"), Now Brief $(case "$(pkg_state $NB_PKG)" in 2|3) echo "turned off" ;; '') echo missing ;; *) echo on ;; esac)"
+  echo "nowbriefnews: Samsung News $(pkg_has $SN_PKG && { sn_ver; sn_ok || echo " (turned off)"; } | tr -d '\n' || echo "not installed"), Now Brief $(case "$(pkg_state $NB_PKG)" in 2|3) echo "turned off" ;; '') echo missing ;; *) echo on ;; esac) $(nb_ver)$(nb_gated && echo " (7.4 and later hide News on the S23)")"
   echo "callscreen: Language Core $(dumpsys package $LC_PKG 2>/dev/null | grep -m1 -oE 'versionName=[^ ]+' | cut -d= -f2)"
   h=$(TWEAKS=" $(migrate_choices "$(cat $V/choices 2>/dev/null)") "; helpers_off | awk '{gsub(/_/, " ", $2); printf "%s%s", (NR > 1 ? ", " : ""), $2}')
   [ -n "$h" ] && echo "helpers:  disabled: $h (Samsung's Deep sleeping apps; apply turns them back on, then take them off Settings > Battery > Background usage limits > Deep sleeping apps)"
@@ -5169,6 +5188,10 @@ report)
     echo "root: $(/data/adb/ksud -V 2>/dev/null || echo "no KernelSU ksud"), SELinux $(getenforce)"
     echo "apps: Play services $(ver com.google.android.gms) ($gms), Camera $(ver com.sec.android.app.camera), Settings $(ver com.android.settings), Quick Share $(ver com.samsung.android.app.sharelive)"
     echo "SIM operator $(getprop gsm.sim.operator.numeric | cut -d, -f1), free on /data $(df -h /data | awk 'NR == 2 {print $4}')"
+    # Quick Share calls itself "S Share" (its China name, the *_chn strings) on some phones after an apply (#44):
+    # what Android resolves its resources with, and the region values the app checks (sales code against its China list)
+    echo "Quick Share: $(dumpsys package $QS_PKG 2>/dev/null | grep -m1 -oE 'codePath=[^ ]+'); overlays: $(cmd overlay list $QS_PKG 2>/dev/null | grep -E '^\[' | tr '\n' ' ')$(dumpsys package $QS_PKG 2>/dev/null | grep -m1 -E 'overlayPaths|resourceDirs' | sed 's/^ *//')"
+    echo "region: sales code $(getprop persist.omc.sales_code)/$(getprop ro.csc.sales_code), country $(getprop ro.csc.countryiso_code), locale $(getprop persist.sys.locale), product_ship $(getprop ro.product_ship)"
     sec "tweaks (available, why not, active)"
     sh $D/tweaks.sh probe | tr '{' '\n' | grep '"id"'
     sec status
