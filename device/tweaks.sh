@@ -75,9 +75,11 @@ TWEAK_IDS="airdrop battery features wearretry callrec india hotspot6g wifi7 disp
 GMS_MIN=261125000                            # Play services 26.11, the first with Mosey support
 QS_PKG=com.samsung.android.app.sharelive      # Quick Share: AirDrop is its "Share with Apple devices"
 # Firmware the AirDrop/Wi-Fi 7 kernel modules are checked against (one line each, read by customize.sh).
-# All are One UI 9 build GZIF on GKI kernel 34343818, and their whole Wi-Fi stack (cnss2, mhi, cfg80211,
-# mac80211, ipa) has the same code and symbol CRCs as S918WVLU8GZIF, which the modules are built on.
+# All run GKI kernel 34343818. The GZIF builds' whole Wi-Fi stack (cnss2, mhi, cfg80211, mac80211, ipa) has the
+# same code and symbol CRCs as S918WVLU8GZIF, which the modules are built on. S918BXXSAGZK4 (#123): 0 CRC
+# mismatches (tools/kocompat.py on two phones' modules) and AirDrop tested on an S918B; modcmp not run yet.
 AIRDROP_KBASE=5.15.189-android13-8-33413713-ab
+AIRDROP_FW="S918WVLU8GZIF S918BXXUAGZIF S918U1UEU8GZIF S918USQU8GZIF S918NKSU8GZIF S9180ZHU8GZIF S918BXXSAGZK4
 AIRDROP_FW="S918BXXSAFZH3 S918WVLU8GZIF S918BXXUAGZIF S918U1UEU8GZIF S918USQU8GZIF S918NKSU8GZIF S9180ZHU8GZIF"
 # KREL: the kernel release, read once (a probe asked uname up to a dozen times). Cleared first: a variable of that
 # name in the caller's environment must not stand in for it.
@@ -131,6 +133,7 @@ hideksu:30d17f5d60b0d42585b97a94412f6e12 hideksu-S918WVLU8GZIF-3.tar.gz f94a5d36
 hideksu:7dc62286f9f0675f84459943cdc397b6 hideksu-7dc62286-3.tar.gz c8ce76c034193be6688edfcbf2a84dbb526a6117101f3921b6d386eac522c62f
 hideksu:c438dd27a76486855d01e74379e13b5d hideksu-c438dd27-3.tar.gz 8613b381d3ce99ed7b7bf3c2ea17522e12e211ebecf4770800db4de95f35b48b
 hideksu:80e4e864af2fb04dc0290a00d639821d hideksu-80e4e864-3.tar.gz 8a4e365663cf2afe2baab7dab87911df01e6dd8b8bb007996c770f05550cf4c7
+hideksu:5555d2bd3636300e066c91298d9b391d hideksu-5555d2bd-3.tar.gz 0f501f09dc94c5bf09c117d2870405a3132c443d14bd5e9dda27ffb1598f1058
 hideksu:ed158a94f710c408dbc25643c776bcab hideksu-ed158a94-4.tar.gz 391de9bbb5f201c8d59ad21821c7c553fd13a3d1cb214958c74011cb253105c0
 camerahdr camerahdr-S918WVLU8GZIF.tar.gz ed4d9be902918d1d014b91d3fd53cec42512f58744a398ec4e0888be04116bcc
 hdr2023 hdr2023-S918WVLU8GZIF.tar.gz 0f31937af2f04e2edcf1a2319298dfb97e3493aea558be6f3e0070fdb9b37eba
@@ -321,7 +324,7 @@ pkgs_take() {
 snap_take() {
   MNT=$(cat /proc/mounts 2>/dev/null)
   pkgs_take
-  CF_OK=""; FF_OK=""
+  CF_OK=""; FF_OK="
   if cf_ok; then CF_OK=1; else CF_OK=0; fi
   if ff_ok; then FF_OK=1; else FF_OK=0; fi
 }
@@ -439,7 +442,7 @@ md5_fs() { case "$(stat -L -f -c %t "$1" 2>/dev/null)" in e0f5e1e2|ef53|f2f52010
 md5() {
   md5_k=$(stat -L -c '%d.%i.%s.%Y.%Z' "$1" 2>/dev/null)
   case "$md5_k" in ''|*[!0-9.]*|.*|*..*|*.) md5_k="" ;; esac
-  md5_v=""
+  md5_v="
   if [ -n "$md5_k" ] && [ -f $MD5_CACHE ]; then
     while read -r md5_ck md5_cv; do
       [ "$md5_ck" = "$md5_k" ] && [ ${#md5_cv} = 32 ] && { md5_v=$md5_cv; break; }
@@ -500,7 +503,7 @@ kfollow() {
   cat /dev/kmsg 2>/dev/null | awk -F, -v k0=$kf_k0 '/^[0-9]/ && $2 + 0 > k0 + 0 { sub(/^[^;]*;/, ""); print; fflush() }'
 }
 kf_ended() {
-  KF_SAY=""
+  KF_SAY="
   if [ $(( $(cut -d. -f1 /proc/uptime) - $1 )) -gt 10 ]; then
     KF_QUICK=0; [ "${KF_DEAF:-0}" = 1 ] && { KF_DEAF=0; KF_SAY="the kernel log is being followed again"; }
     return 0
@@ -601,7 +604,7 @@ ad_verdict() {
 # Play services keeps two copies (user_de, read before the first unlock, and data); check each, since a
 # process can start from either.
 bcast_live() {
-  bl_n=0; bl_ok=0; bl_miss=""
+  bl_n=0; bl_ok=0; bl_miss="
   for f in $BCAST_SNAPS; do
     [ -f $f ] || continue; bl_n=$((bl_n + 1))
     if grep -qF "$BCAST_FLAG" $f && grep -qF "nearby.sharing.TRANSFER_UPDATE" $f; then bl_ok=$((bl_ok + 1))
@@ -925,7 +928,7 @@ gms_job() {
 # cam_job: the camera driver's files, each made ready, then one restart of the camera driver for all three
 # (cam_apply), and the camera app's settings after it
 cam_job() {
-  CAM_ON=""; CAM_OFF=""
+  CAM_ON=""; CAM_OFF="
   if has logvideo; then logviull_prep
   elif bound $LV_LIB; then CAM_OFF="$CAM_OFF lv"; fi
   has tenbit && tenbit_prep
@@ -1009,7 +1012,7 @@ job() {
   JOBS="$JOBS $1:$!"
 }
 job_wait() {
-  jw_f=""
+  jw_f="
   for jw_j in $JOBS; do wait ${jw_j#*:} 2>/dev/null; done
   for jw_j in $JOBS; do jw_n=${jw_j%%:*}
     if [ -s $R/job.$jw_n ] && read -r jw_s jw_g jw_a jw_w jw_q < $R/job.$jw_n && [ "$jw_s" = ok ]; then
@@ -1019,7 +1022,7 @@ job_wait() {
     else jw_f="$jw_f $jw_n"; fi
     rm -f $R/job.$jw_n
   done
-  JOBS=""
+  JOBS="
   # its FAILED line is in the log already (or it was killed): the apply stops before the restart, as it did when the
   # same step failed in turn
   [ -z "$jw_f" ] || { grep -q '^[0-9.]* FAILED:' $L || log "FAILED: a step of the apply stopped (${jw_f# })"; exit 1; }
@@ -1539,7 +1542,7 @@ gms_write() {
 # ---------- Samsung feature flags (battery, features, display, logvideo) ----------
 # ff_tags: tags turned on (TRUE), added if the stock file lacks them or set TRUE if it has them as FALSE.
 # ff_set TAG VALUE: set a tag to a value, replacing the stock one (values may contain spaces).
-ff_tags=""; ff_kv=""
+ff_tags=""; ff_kv="
 ff_set() { case "$2" in *'&'*|*'
 '*) fail "ff_set $1: value has & or a newline" ;; esac; ff_kv="$ff_kv$1=$2
 "; }
@@ -1666,7 +1669,7 @@ CF_PROFPS='<local name="BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_3840X2160_25FPS" v
 <local name="BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_1920X824_50FPS" value="true" hdr="true" hdr10="true" snapshot-support="true" snapshot-size="4000x1716" vdis="true" super-vdis="false" effect="true" object-tracking="true" seamless-zoom-support="true" physical-zoom-supported="false" external-storage-support="true" touch-af="true" supported-mode="pro_video"/>
 <local name="BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_1920X824_100FPS" value="true" hdr="true" hdr10="false" snapshot-support="false" snapshot-size="4000x1716" vdis="false" super-vdis="false" effect="false" object-tracking="false" seamless-zoom-support="false" physical-zoom-supported="false" external-storage-support="true" supported-mode="pro_video"/>
 <local name="BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_7680X3296_25FPS" value="true" hdr="true" hdr10="false" snapshot-support="true" snapshot-size="4000x1716" vdis="true" super-vdis="false" effect="false" object-tracking="false" seamless-zoom-support="false" physical-zoom-supported="false" external-storage-support="true" supported-mode="pro_video"/>'
-cf_add=""; cf_slowmo_modes=""; cf_seamless_modes=""
+cf_add=""; cf_slowmo_modes=""; cf_seamless_modes="
 camfeat_apply() {
   [ -n "$cf_add" ] || [ -n "${cf_video_modes:-}" ] || [ -n "${cf_slowmo_modes:-}" ] || [ -n "${cf_seamless_modes:-}" ] || has extstorage || return 1
   mkdir -p $R
@@ -1808,7 +1811,7 @@ lv_patch() {
   F=$1; O=$2; m=$(lv_find $F)
   [ "$(echo "$m" | grep -c '^0x')" = 1 ] || { echo "its CHI override code differs (IsVIULLEnabled found $(echo "$m" | grep -c '^0x') times)"; return 1; }
   FN=$((m))
-  ph=$((0x$(tb_rd $F 0x20 8))); n=$((0x$(tb_rd $F 0x38 2))); sz=$((0x$(tb_rd $F 0x36 2))); X=""
+  ph=$((0x$(tb_rd $F 0x20 8))); n=$((0x$(tb_rd $F 0x38 2))); sz=$((0x$(tb_rd $F 0x36 2))); X="
   while [ $n -gt 0 ]; do
     if [ $((0x$(tb_rd $F $ph 4))) = 1 ] && [ $((0x$(tb_rd $F $((ph + 4)) 4) & 1)) = 1 ]; then
       X=$((0x$(tb_rd $F $((ph + 8)) 8))); XE=$((X + 0x$(tb_rd $F $((ph + 0x20)) 8))); break; fi
@@ -2000,7 +2003,7 @@ layers_mount() {
   chcon -R u:object_r:system_file:s0 $LD; [ -d $LD/lib64 ] && chcon -R u:object_r:system_lib_file:s0 $LD/lib64
   for d in $LD/*; do d=${d##*/}
     [ -d /system/$d ] || fail "no /system/$d"
-    low=$LD/$d:/system/$d; flat=""
+    low=$LD/$d:/system/$d; flat="
     if prev=$(layer_stack $d) && sys_base && [ -d $SB/$d ]; then low=$LD/$d:$prev:$SB/$d; flat=" (one overlay: stock + $(echo "$prev" | tr ':' '\n' | grep -c .) earlier)"; fi
     keep_mounts /system/$d
     mount -t overlay s23tweaks_$d$n -o ro,lowerdir=$low /system/$d ||
@@ -2118,7 +2121,7 @@ tb_bind() { tb_unbind && mount -o bind,ro $V/tenbit.so $TB_LIB; }
 # cameras offering 10-bit. One that fails its check comes off again with one more restart, the others stay.
 # When the driver doesn't stay up with several binds at once there's no telling which one did it, so they go
 # on one at a time, each on top of those that passed: what the three separate restarts did before.
-CAM_ON=""; CAM_OFF=""
+CAM_ON=""; CAM_OFF="
 cam_set() {   # run by tb_restart while the driver is stopped: take off CAM_UNBIND's, bind CAM_BIND's
   for cs_k in $CAM_UNBIND; do case $cs_k in lv) lv_unbind ;; tb) tb_unbind ;; hl) hl_unbind ;; esac; done
   for cs_k in $CAM_BIND; do case $cs_k in lv) lv_bind ;; tb) tb_bind ;; hl) hl_bind ;; esac; done
@@ -2150,12 +2153,12 @@ cam_apply() {
     for ca_k in $CAM_ON; do if cam_ok $ca_k; then cam_say $ca_k ok; else ca_bad="$ca_bad $ca_k"; fi; done
   elif [ $# -ge 2 ]; then
     log "camera: the camera driver didn't stay up with $# changes at once; trying them one at a time"
-    ca_good=""
+    ca_good="
     for ca_k in $CAM_ON; do
       CAM_BIND=$ca_k; CAM_UNBIND=$CAM_OFF   # this one on; off: every other one that hasn't passed
       for ca_j in $CAM_ON; do case " $ca_good $ca_k " in *" $ca_j "*) ;; *) CAM_UNBIND="$CAM_UNBIND $ca_j" ;; esac; done
       if tb_restart cam_set; then ca_up=1; else ca_up=0; fi
-      for ca_j in $ca_bad; do cam_say $ca_j bad; done; ca_bad=""
+      for ca_j in $ca_bad; do cam_say $ca_j bad; done; ca_bad="
       if [ $ca_up = 1 ] && cam_ok $ca_k; then cam_say $ca_k ok; ca_good="$ca_good $ca_k"; else ca_bad=$ca_k; fi
     done
   else ca_bad=$CAM_ON; fi
@@ -2165,7 +2168,7 @@ cam_apply() {
     for ca_k in $ca_bad; do cam_say $ca_k bad; done
   fi
   for ca_k in $CAM_OFF; do if [ $ca_up = 1 ]; then cam_say $ca_k off; else cam_say $ca_k offbad; fi; done
-  CAM_ON=""; CAM_OFF=""
+  CAM_ON=""; CAM_OFF="
 }
 tb_front10() {   # does a front camera list DYNAMIC_RANGE_TEN_BIT right now?
   dumpsys media.camera | awk '
@@ -2199,7 +2202,7 @@ tb_patch() {
   set -- $m; A=$2; B=$4; C=$6
   # the code segment: the PT_LOAD with PF_X. The cave goes right after its file contents, in the zero
   # padding of its last page (mapped executable with it)
-  ph=$((0x$(tb_rd $F 0x20 8))); n=$((0x$(tb_rd $F 0x38 2))); sz=$((0x$(tb_rd $F 0x36 2))); X=""
+  ph=$((0x$(tb_rd $F 0x20 8))); n=$((0x$(tb_rd $F 0x38 2))); sz=$((0x$(tb_rd $F 0x36 2))); X="
   while [ $n -gt 0 ]; do
     if [ $((0x$(tb_rd $F $ph 4))) = 1 ] && [ $((0x$(tb_rd $F $((ph + 4)) 4) & 1)) = 1 ]; then
       X=$((0x$(tb_rd $F $((ph + 8)) 8))); XE=$((X + 0x$(tb_rd $F $((ph + 0x20)) 8))); break; fi
@@ -3000,7 +3003,7 @@ callrec_alone() {
 # mount, so a framework restart, every time. Now the file is first made from the copy of the phone's own
 # (keep_stock) while the binds stay; they stay for good when ours is the only one there and comes out the same.
 callrec_apply() {
-  mkdir -p $R; cr_keep=0; cr_src=""
+  mkdir -p $R; cr_keep=0; cr_src="
   if callrec_alone && keep_stock $CSCF cscfeature.xml; then cr_keep=1; cr_src=$STOCK
   else
     # owed only when a bind really comes off: with nothing bound and a file that can't be edited (callrec_make
@@ -3180,7 +3183,7 @@ nronly_apply() {
   awk 'function v(l) { sub(/^[^:]*: *"/, "", l); sub(/" *,? *$/, "", l); return l }
     /"feature": *\{ *$/ { print; inb = 1; n = 0; next }
     inb && /^[ \t]*\}/ {
-      nl = ""; sm = ""; k = 0; ind = ""
+      nl = ""; sm = ""; k = 0; ind = "
       for (i = 1; i <= n; i++) {
         if (b[i] !~ /^[ \t]*"[^"]+": *"[^"]*" *,? *$/) bad = 1
         if (ind == "") { ind = b[i]; sub(/[^ \t].*/, "", ind) }
@@ -3191,8 +3194,8 @@ nronly_apply() {
       if (ind == "") { ind = $0; sub(/[^ \t].*/, "", ind); ind = ind "  " }
       if (index(nl, "_Add5gOnly") == 0) nl = nl "_Add5gOnly"
       if (index(sm, "LTEONLY") == 0) sm = (sm == "" ? "LTEONLY" : sm ",LTEONLY")
-      o[++k] = ind "\"CarrierFeature_Setting_CustNetworkSelMenu4\": \"" sm "\""
-      o[++k] = ind "\"CarrierFeature_VoiceCall_ConfigNetworkList\": \"" nl "\""
+      o[++k] = ind "\"CarrierFeature_Setting_CustNetworkSelMenu4\": \"" sm "\"
+      o[++k] = ind "\"CarrierFeature_VoiceCall_ConfigNetworkList\": \"" nl "\"
       for (i = 1; i <= k; i++) print o[i] (i < k ? "," : "")
       print; inb = 0; next }
     inb { b[++n] = $0; next }
@@ -3610,7 +3613,7 @@ hotspot6g_pre() {
   $RP $H6_PROP 1
   h6_offered && { rm -f $H6_NO; log "hotspot6g: already on"; return 1; }
   owe "hotspot6g: 6 GHz override"
-  H6_SHIP=$(getprop ro.product_ship); [ "$H6_SHIP" = false ] && H6_SHIP=""
+  H6_SHIP=$(getprop ro.product_ship); [ "$H6_SHIP" = false ] && H6_SHIP="
   [ -n "$H6_SHIP" ] && $RP ro.product_ship false
   H6_WAIT=1
   log "hotspot6g: Samsung's 6 GHz hotspot override set; it loads with the framework restart (country stays $(getprop ro.csc.countryiso_code))"
@@ -3703,6 +3706,7 @@ HIDEKSU_JARS="30d17f5d60b0d42585b97a94412f6e12 fb5a27141c0ed605264460c5aba0cd53 
 7dc62286f9f0675f84459943cdc397b6 8f6160871ad23edf01b823d939a61884 SM-S918B (INS)
 c438dd27a76486855d01e74379e13b5d 163e0c3bcae291cd4ad08df1e5ec2fb5 SM-S918U1
 80e4e864af2fb04dc0290a00d639821d 72c99ea2a9a640c9f8a31a710fd7a40a SM-S918B S918BXXSAGZK4
+5555d2bd3636300e066c91298d9b391d c88be23ed6cc382db0fb6e29727ae11b SM-S9180 S9180ZHS8GZK4
 ed158a94f710c408dbc25643c776bcab 8b52fd6fd84dbc2f1ee564d62a5e0dd8 SM-S918B S918BXXSAFZH3 (ZTO)"
 # services.jar is bound from our tmpfs (hideksu_apply's, or a test build put there by hand)
 hks_ours() { grep -F " $KSUJAR " /proc/self/mountinfo 2>/dev/null | grep -q " - tmpfs s23tweaks_svc "; }
@@ -4068,7 +4072,7 @@ hidemnt_start() {
   setsid $HIDEMNT daemon $HIDEAPPS $HIDESYS </dev/null >/dev/null 2>&1 &
   echo $! > $V/hidemnt.pid
   n=$(hidemnt_count)
-  [ "$n" -gt 0 ] 2>/dev/null && ov=" ($n override(s) in ${HIDEAPPS##*/})" || ov=""
+  [ "$n" -gt 0 ] 2>/dev/null && ov=" ($n override(s) in ${HIDEAPPS##*/})" || ov="
   if [ "$ns" -lt 32 ] 2>/dev/null; then
     log "hideksu: warning: the package manager listed only $ns system apps; hiding mounts only from the apps in ${HIDEAPPS##*/}"
   else
@@ -4085,14 +4089,14 @@ hidemnt_start() {
 # to redraw while Wi-Fi is off), sb_show takes it out again once that second is over.
 sb_hide() {
   SB_T=""; wifi_off && return 0
-  SB_CUR=$(settings get secure icon_blacklist 2>/dev/null); [ "$SB_CUR" = null ] && SB_CUR=""
+  SB_CUR=$(settings get secure icon_blacklist 2>/dev/null); [ "$SB_CUR" = null ] && SB_CUR="
   case ",$SB_CUR," in *,wifi,*) return 0 ;; esac
   settings put secure icon_blacklist "${SB_CUR:+$SB_CUR,}wifi" 2>/dev/null || return 0
   sleep 1 & SB_T=$!
 }
 sb_show() {
   [ -n "${SB_T:-}" ] || return 0
-  wait $SB_T; SB_T=""
+  wait $SB_T; SB_T="
   sb_restore() { if [ -n "$SB_CUR" ]; then settings put secure icon_blacklist "$SB_CUR" >/dev/null 2>&1
                  else settings delete secure icon_blacklist >/dev/null 2>&1; fi; }
   wait_for 10 sb_restore || log "status bar: couldn't restore icon_blacklist; the Wi-Fi icon may stay hidden until you reset it"
@@ -4243,7 +4247,7 @@ dual5g_apply() {
   d5g_get $R/d5g_live.xml || { log "dual5g: can't read $D5G_F from the modem"; return 1; }
   [ "$(d5g_line $R/d5g_live.xml | wc -l)" = 1 ] || { log "dual5g: skipped: this modem has no single msim_plmns list in $D5G_F"; return 1; }
   d5g_backup_stock $R/d5g_live.xml || { log "dual5g: couldn't back up the original; not changing anything"; return 1; }
-  cur=" $(d5g_list $R/d5g_live.xml) "; add=""
+  cur=" $(d5g_list $R/d5g_live.xml) "; add="
   for m in $mccs; do case "$cur" in *" $m-* "*) ;; *) add="$add $m" ;; esac; done
   if [ -z "$add" ]; then
     log "dual5g: on; the modem already allows 5G on both SIMs for $(echo $mccs | sed 's/[0-9][0-9]*/&-*/g')"
@@ -4289,7 +4293,7 @@ ril_settle() {
     [ $rs_w = 1 ] || { rs_w=1; log "waiting for the mobile network restart to finish before the framework restart"; }
     rs_n=$((rs_n-1)); sleep 0.2
   done
-  RIL_OLD=""
+  RIL_OLD="
 }
 restart_framework() {
   ril_settle
@@ -4341,7 +4345,7 @@ real_ident() {
 # be a full "dumpsys package" (thousands of lines) for this one number; that stays as the fallback when pm
 # gives nothing, so the number, and the marks kept by it (gms_key, wr_key), are the same as before.
 gms_code() {
-  gc_v=""
+  gc_v="
   [ -n "$PKGS" ] && gc_v=$(pkg_code com.google.android.gms)
   [ -n "$gc_v" ] || gc_v=$(pm list packages --show-versioncode --user 0 com.google.android.gms 2>/dev/null |
     sed -n 's/^package:com\.google\.android\.gms versionCode:\([0-9][0-9]*\).*/\1/p' | head -n 1)
@@ -4454,10 +4458,10 @@ qk_get() { echo "$QK_PREV" | sed -n "s/^$1 //p"; }                 # a line of t
 quick() { qk_in "$1" "${QKEEP:-}"; }                               # quick TWEAK: its slow checks can be skipped
 qk_ok() { QOK="${QOK:-} $1"; }                                     # qk_ok TWEAK: its slow checks passed now
 quick_plan() {   # sets QKEEP; needs picks, TWEAKS (has), gms, QK_PREV, QK_HIST, PF_NEW
-  QKEEP=""
+  QKEEP="
   [ -z "${QFULL:-}" ] && [ "${S23T_BOOT:-0}" != 1 ] && [ -n "${QK_PREV:-}" ] &&
     [ "$(qk_get key)" = "$(qk_key)" ] && [ "$(qk_get hist)" = "${QK_HIST:-}" ] || return 0
-  qp_last=$(qk_get picks); qp_chg=""
+  qp_last=$(qk_get picks); qp_chg="
   qp_add() { qk_in $1 "$qp_chg" || qp_chg="$qp_chg $1"; }
   for qp_x in $picks $qp_last; do qk_in $qp_x "$picks" && qk_in $qp_x "$qp_last" || qp_add $qp_x; done
   [ -n "$qp_chg" ] || return 0   # the same picks: Apply again, which checks everything
@@ -4545,7 +4549,7 @@ is_on() {
 dead_daemons() {
   lock_alive && return 0
   dd_ps=$(ps -A -o ARGS 2>/dev/null); [ -n "$dd_ps" ] || return 0
-  dd_picks=" $(migrate_choices "$(cat $V/choices 2>/dev/null)") "; dd_o=""
+  dd_picks=" $(migrate_choices "$(cat $V/choices 2>/dev/null)") "; dd_o="
   dd_miss() { case "$dd_ps" in *"$1"*) ;; *) dd_o="$dd_o${dd_o:+,}\"$2\"" ;; esac; }
   case "$dd_picks" in *" hideksu "*) hideksu_on && dd_miss "hidemnt daemon" hidemnt ;; esac
   case "$dd_picks" in *" airdrop "*) is_on airdrop && for dd_n in loop guard moseyheal; do dd_miss "tweaks.sh $dd_n" $dd_n; done ;; esac
@@ -4600,7 +4604,7 @@ apply)
   # A saved pick this version doesn't have (the module went back to an older version): the apply at boot leaves
   # it out and takes it off the saved picks. It used to stop there, at every boot, with none of the others
   # applied. An apply someone starts still stops at it.
-  pk_ok=""
+  pk_ok="
   for x in $picks; do case " $TWEAK_IDS " in
     *" $x "*) pk_ok="$pk_ok${pk_ok:+ }$x" ;;
     *) [ "${S23T_BOOT:-0}" = 1 ] || fail "unknown tweak: $x"
@@ -4610,14 +4614,14 @@ apply)
   echo "$picks" > $V/choices; sync
   has wifi7 && ! has airdrop && fail "wifi7 needs airdrop (the S24 Wi-Fi driver)"
   pkgs_take   # one package list for phone_facts, why_not and payload_fetch (see pkgs_take); dropped before the first step
-  phone_facts; real_ident; keep=""
+  phone_facts; real_ident; keep="
   log "module $(mod_ver) on $rmodel $build ($rcsc), Android $(getprop ro.build.version.release), kernel $KREL"
   # every pick's why_not in one subshell ("@<tweak>" then its reason, if any): a subshell each was ~1 s of forks
   # (the camera and flag files' checks once for all of them, not once per tweak: cf_ok and ff_ok go by CF_OK/FF_OK)
   if cf_ok; then CF_OK=1; else CF_OK=0; fi; if ff_ok; then FF_OK=1; else FF_OK=0; fi
   wn_all=$(for x in $picks; do echo "@$x"; why_not $x; done)
-  CF_OK=""; FF_OK=""
-  wn_x=""; wn_w=""
+  CF_OK=""; FF_OK="
+  wn_x=""; wn_w="
   while IFS= read -r wn_l; do
     case "$wn_l" in
       @*) [ -n "$wn_x" ] && { if [ -n "$wn_w" ]; then log "$wn_x: skipped: $wn_w"; else keep="$keep $wn_x"; fi; }
@@ -4684,7 +4688,7 @@ WN_EOF
   # The steps that the framework doesn't read when it starts run as jobs next to the ones below that it does: the
   # driver swap and Play services, the camera driver, the modem, app installs (apply_jobs). They are all through
   # before the restart, which is the apply's last step.
-  JOBS=""
+  JOBS="
   has airdrop && { job air air_job; job gms gms_job; }
   { has logvideo || has tenbit || has camextras || has wideflash || [ -f $WF_UNDO ] || bound $LV_LIB || bound $HL_LIB || bound $HA_LIB || bound $HL2_LIB || bound $HA2_LIB; } && job cam cam_job
   { has dual5g || [ -f $D5G/applied ]; } && job modem modem_job
@@ -4813,7 +4817,7 @@ $CF_PROFPS"
   # every step is through: the mounts and the packages once, for the round below (after a restart, the package list
   # from before it, and only the picks apply_up didn't find on)
   if [ $restart = 1 ]; then MNT=$(cat /proc/mounts 2>/dev/null); else snap_take; fi
-  on=""; off=""
+  on=""; off="
   for x in $picks; do
     case "${ON_E:-} " in *" $x "*) on="$on $x"; continue ;; esac
     if is_on $x; then on="$on $x"; else off="$off $x"; fi
@@ -4851,7 +4855,7 @@ probe)
   # "dead": the helper daemons that should be running and aren't (dead_daemons), for "a helper isn't running"
   printf '"picked":"%s","autostart":%s,"applying":%s,"dead":[%s],"tweaks":[' "$(migrate_choices "$(cat $V/choices 2>/dev/null)")" \
     "$( [ -f $V/autostart ] && echo true || echo false)" "$( lock_alive && echo true || echo false)" "$(dead_daemons)"
-  pj_sep=""
+  pj_sep="
   for pj_x in $TWEAK_IDS; do
     pj_w=$(why_not $pj_x); if [ -z "$pj_w" ]; then pj_av=true; else pj_av=false; fi
     if is_on $pj_x; then pj_on=true; else pj_on=false; fi
@@ -4893,7 +4897,7 @@ recorder)
   # logcat rotates its own files (-r KB, -n count). It's restarted if it ever ends; -T 1 then starts at
   # the newest line instead of copying the whole buffer in again.
   # Files from another filter or size are dropped, so the report never mixes them in.
-  mkdir -p $REC; chmod 700 $REC; t=""
+  mkdir -p $REC; chmod 700 $REC; t="
   [ "$(cat $REC/conf 2>/dev/null)" = "$REC_CONF" ] || rm -f $REC/log $REC/log.*
   echo "$REC_CONF" > $REC/conf; set -- $REC_CONF
   ( while true; do logcat -b main,system,events,crash -v threadtime $t -f $REC/log -r $1 -n $2 '*:W' $REC_KEEP $REC_QUIET 2>/dev/null; t="-T 1"; sleep 10; done ) &
@@ -5296,7 +5300,7 @@ unflag)
   [ -f $DB ] || { echo "Play services database not available; flags not changed" >&2; exit 1; }
   rm -rf $W; mkdir -p $W; am force-stop com.google.android.gms
   cp $DB $W/p.db; [ -f $DB-wal ] && cp $DB-wal $W/p.db-wal
-  in_list=""
+  in_list="
   for f in $NEARBY_FLAGS; do in_list="${in_list:+$in_list, }'$f'"; done
   $SQ $W/p.db "DELETE FROM experiment_states_to_overrides WHERE override_id IN (SELECT override_id FROM flag_overrides WHERE name IN ($in_list) AND account_id=0);
     DELETE FROM flag_overrides WHERE name IN ($in_list) AND account_id=0;
@@ -5362,7 +5366,7 @@ boot)
   sleep 30   # let Wi-Fi, Play services and the launcher settle before swapping the driver
   # Fail-safe against a boot loop: if the last boot's apply never finished (the phone rebooted in the
   # middle) or the Wi-Fi firmware crashed, skip this boot once and say so.
-  why=""
+  why="
   [ -f $V/boot.pending ] && why="the last automatic apply didn't finish"
   [ -f $V/boot.skip ] && why=$(cat $V/boot.skip)
   if [ -n "$why" ]; then
